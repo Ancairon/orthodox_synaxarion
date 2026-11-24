@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="54" android:translateY="54">
+        <!-- vertical beam -->
+        <path android:fillColor="@color/launcher_foreground" android:pathData="M-3,-27 L3,-27 L3,27 L-3,27 Z" />
+        <!-- top (title) bar -->
+        <path android:fillColor="@color/launcher_foreground" android:pathData="M-8,-20 L8,-20 L8,-15 L-8,-15 Z" />
+        <!-- main bar -->
+        <path android:fillColor="@color/launcher_foreground" android:pathData="M-17,-9 L17,-9 L17,-3 L-17,-3 Z" />
+        <!-- slanted footrest -->
+        <path android:fillColor="@color/launcher_foreground" android:pathData="M-11,9 L11,15 L11,20 L-11,14 Z" />
+    </group>
+</vector>

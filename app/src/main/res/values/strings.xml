@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ορθόδοξο Συναξάρι</string>
+
+    <string name="nav_today">Σήμερα</string>
+    <string name="nav_search">Αναζήτηση</string>
+    <string name="nav_settings">Ρυθμίσεις</string>
+
+    <string name="previous_day">Προηγούμενη ημέρα</string>
+    <string name="next_day">Επόμενη ημέρα</string>
+    <string name="pick_date">Επιλογή ημερομηνίας</string>
+    <string name="today">Σήμερα</string>
+    <string name="remote_failed">Δεν ήταν δυνατή η λήψη από το saint.gr.</string>
+    <string name="remote_other_year">Το saint.gr δίνει δεδομένα μόνο για το τρέχον έτος. Εμφανίζονται όσα έχουν ήδη αποθηκευτεί.</string>
+    <string name="retry">Επανάληψη</string>
+    <string name="home_empty">Δεν υπάρχουν ακόμη συναξάρια για αυτή την ημέρα στη βάση δεδομένων.</string>
+
+    <string name="season_triodion">Τριώδιο</string>
+    <string name="season_great_lent">Μεγάλη Τεσσαρακοστή</string>
+    <string name="season_holy_week">Μεγάλη Εβδομάδα</string>
+    <string name="season_bright_week">Διακαινήσιμος Εβδομάδα</string>
+    <string name="season_pentecostarion">Πεντηκοστάριο</string>
+    <string name="season_apostles_fast">Νηστεία των Αγίων Αποστόλων</string>
+    <string name="season_dormition_fast">Νηστεία του Δεκαπενταύγουστου</string>
+    <string name="season_nativity_fast">Νηστεία των Χριστουγέννων</string>
+    <string name="season_dodecaemeron">Δωδεκαήμερο</string>
+    <string name="season_ordinary">Κοινές ημέρες</string>
+
+    <string name="fasting_strict">Αυστηρή νηστεία</string>
+    <string name="fasting_oil_wine">Κατάλυση οίνου και ελαίου</string>
+    <string name="fasting_fish">Κατάλυση ιχθύος</string>
+    <string name="fasting_dairy">Κατάλυση γαλακτοκομικών</string>
+    <string name="fasting_fast_free">Κατάλυση εις πάντα</string>
+
+    <string name="back">Πίσω</string>
+    <string name="share">Κοινοποίηση</string>
+    <string name="font_size_short">Αα</string>
+    <string name="reader_not_found">Η καταχώριση δεν είναι διαθέσιμη.</string>
+    <string name="source_attribution">Πηγή: %1$s</string>
+
+    <string name="search_hint">Άγιος, εορτή ή λέξη</string>
+    <string name="search_prompt">Η αναζήτηση λειτουργεί με ή χωρίς τόνους.</string>
+    <string name="search_no_results">Δεν βρέθηκαν αποτελέσματα.</string>
+    <string name="clear">Καθαρισμός</string>
+
+    <string name="settings">Ρυθμίσεις</string>
+    <string name="settings_appearance">Εμφάνιση</string>
+    <string name="settings_theme">Θέμα</string>
+    <string name="theme_system">Σύστημα</string>
+    <string name="theme_light">Φωτεινό</string>
+    <string name="theme_dark">Σκοτεινό</string>
+    <string name="theme_oled">OLED</string>
+    <string name="settings_dynamic_color">Δυναμικά χρώματα</string>
+    <string name="settings_dynamic_color_desc">Χρώματα από την ταπετσαρία σας (Material You)</string>
+    <string name="settings_dynamic_color_unsupported">Απαιτείται Android 12 ή νεότερο</string>
+    <string name="settings_notifications">Ειδοποιήσεις</string>
+    <string name="settings_daily_notification">Ημερήσια ειδοποίηση</string>
+    <string name="settings_daily_notification_desc">Το συναξάρι της ημέρας στις ειδοποιήσεις</string>
+    <string name="settings_notification_denied">Οι ειδοποιήσεις είναι αποκλεισμένες για την εφαρμογή</string>
+    <string name="settings_open_system_settings">Άνοιγμα ρυθμίσεων συστήματος</string>
+    <string name="settings_notification_time">Ώρα ειδοποίησης</string>
+    <string name="settings_database">Βάση δεδομένων εκτός σύνδεσης</string>
+    <string name="settings_entries_count">%1$d αποθηκευμένες καταχωρίσεις</string>
+    <string name="settings_last_sync">Τελευταίος συγχρονισμός: %1$s</string>
+    <string name="settings_batch_version">Πακέτο δεδομένων: %1$d</string>
+    <string name="settings_never">ποτέ</string>
+    <string name="settings_check_updates">Έλεγχος για ενημερώσεις</string>
+    <string name="sync_up_to_date">Ενημερωμένο</string>
+    <string name="sync_new_entries">%1$d νέες ή ενημερωμένες καταχωρίσεις</string>
+    <string name="sync_failed">Ο έλεγχος απέτυχε. Δοκιμάστε αργότερα.</string>
+
+    <string name="notification_channel_name">Συναξάρι ημέρας</string>
+    <string name="notification_channel_description">Ημερήσια ειδοποίηση με τους αγίους και τις εορτές της ημέρας</string>
+    <string name="notification_title">Συναξάρι · %1$s</string>
+    <string name="notification_also_today">Επίσης σήμερα:</string>
+
+    <string name="settings_exact_time">Ακριβής ώρα</string>
+    <string name="settings_exact_time_off">Η ειδοποίηση μπορεί να καθυστερήσει έως μία ώρα. Πατήστε για να επιτρέψετε την ακριβή ώρα.</string>
+</resources>

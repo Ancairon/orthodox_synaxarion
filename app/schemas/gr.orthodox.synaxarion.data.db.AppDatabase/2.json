@@ -1,0 +1,185 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "c3ee0a958fc0112521feef4c67635b04",
+    "entities": [
+      {
+        "tableName": "synaxaria",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`rowId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `entryId` TEXT NOT NULL, `revision` INTEGER NOT NULL, `month` INTEGER, `day` INTEGER, `paschaOffset` INTEGER, `sundayWithinDays` INTEGER, `beforePaschaMoveTo` INTEGER, `title` TEXT NOT NULL, `summary` TEXT NOT NULL, `body` TEXT NOT NULL, `rank` INTEGER NOT NULL, `source` TEXT, `searchTitle` TEXT NOT NULL, `searchText` TEXT NOT NULL, `iconUrl` TEXT)",
+        "fields": [
+          {
+            "fieldPath": "rowId",
+            "columnName": "rowId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entryId",
+            "columnName": "entryId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revision",
+            "columnName": "revision",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "month",
+            "columnName": "month",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "paschaOffset",
+            "columnName": "paschaOffset",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sundayWithinDays",
+            "columnName": "sundayWithinDays",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "beforePaschaMoveTo",
+            "columnName": "beforePaschaMoveTo",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summary",
+            "columnName": "summary",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "body",
+            "columnName": "body",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rank",
+            "columnName": "rank",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "searchTitle",
+            "columnName": "searchTitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "searchText",
+            "columnName": "searchText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iconUrl",
+            "columnName": "iconUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "rowId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_synaxaria_entryId",
+            "unique": true,
+            "columnNames": [
+              "entryId"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_synaxaria_entryId` ON `${TABLE_NAME}` (`entryId`)"
+          },
+          {
+            "name": "index_synaxaria_month_day",
+            "unique": false,
+            "columnNames": [
+              "month",
+              "day"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_synaxaria_month_day` ON `${TABLE_NAME}` (`month`, `day`)"
+          },
+          {
+            "name": "index_synaxaria_paschaOffset",
+            "unique": false,
+            "columnNames": [
+              "paschaOffset"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_synaxaria_paschaOffset` ON `${TABLE_NAME}` (`paschaOffset`)"
+          }
+        ]
+      },
+      {
+        "tableName": "synaxaria_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`searchTitle` TEXT NOT NULL, `searchText` TEXT NOT NULL, content=`synaxaria`)",
+        "fields": [
+          {
+            "fieldPath": "searchTitle",
+            "columnName": "searchTitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "searchText",
+            "columnName": "searchText",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "rowid"
+          ]
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "simple",
+          "tokenizerArgs": [],
+          "contentTable": "synaxaria",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_synaxaria_fts_BEFORE_UPDATE BEFORE UPDATE ON `synaxaria` BEGIN DELETE FROM `synaxaria_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_synaxaria_fts_BEFORE_DELETE BEFORE DELETE ON `synaxaria` BEGIN DELETE FROM `synaxaria_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_synaxaria_fts_AFTER_UPDATE AFTER UPDATE ON `synaxaria` BEGIN INSERT INTO `synaxaria_fts`(`docid`, `searchTitle`, `searchText`) VALUES (NEW.`rowid`, NEW.`searchTitle`, NEW.`searchText`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_synaxaria_fts_AFTER_INSERT AFTER INSERT ON `synaxaria` BEGIN INSERT INTO `synaxaria_fts`(`docid`, `searchTitle`, `searchText`) VALUES (NEW.`rowid`, NEW.`searchTitle`, NEW.`searchText`); END"
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c3ee0a958fc0112521feef4c67635b04')"
+    ]
+  }
+}
