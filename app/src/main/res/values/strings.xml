@@ -137,4 +137,7 @@
     <string name="app_update_channel_description">Νέες εκδόσεις της εφαρμογής στο GitHub</string>
     <string name="app_update_notification_title">Νέα έκδοση %1$s</string>
     <string name="app_update_notification_text">Πατήστε για λήψη από το GitHub.</string>
+    <string name="app_update_notifications">Ειδοποιήσεις</string>
+    <string name="app_update_notifications_off">Απενεργοποιημένες: οι νέες εκδόσεις δεν θα εμφανίζονται ως ειδοποίηση.</string>
+    <string name="app_update_notifications_enable">Ενεργοποίηση</string>
 </resources>

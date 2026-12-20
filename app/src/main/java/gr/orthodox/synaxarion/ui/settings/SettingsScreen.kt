@@ -1,5 +1,9 @@
 package gr.orthodox.synaxarion.ui.settings
 
+import androidx.core.app.ActivityCompat
+import android.content.ContextWrapper
+import android.content.Context
+import android.app.Activity
 import gr.orthodox.synaxarion.BuildConfig
 import androidx.compose.material3.TopAppBarDefaults
 import gr.orthodox.synaxarion.ui.components.frameColor
@@ -92,6 +96,9 @@ fun SettingsScreen(
         permissionDenied = !granted
         if (granted) viewModel.setNotificationsEnabled(true)
     }
+
+    // Granting here only lets the update notice through; the daily notification keeps its own switch.
+    val updatePermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     fun onNotificationsToggled(enabled: Boolean) {
         if (!enabled) {
@@ -197,6 +204,23 @@ fun SettingsScreen(
                     checked = state.settings.appUpdateChecks,
                     onCheckedChange = viewModel::setAppUpdateChecks,
                 )
+                // Without the permission the weekly check finds updates but cannot say so (decision 78).
+                val canNotify = remember(lifecycleState) { NotificationHelper.canPost(context) }
+                if (!canNotify) {
+                    NotificationsOffRow(onEnable = {
+                        val activity = context.findActivity()
+                        // Android stops showing the prompt after repeated refusals; the system screen still works.
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null &&
+                            ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.POST_NOTIFICATIONS)
+                        ) {
+                            updatePermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                            )
+                        }
+                    })
+                }
                 AppUpdateStatusRow(state.appUpdate, onCheck = viewModel::checkForAppUpdate)
             }
             viewModel.editorHooks.SettingsSection()
@@ -335,6 +359,21 @@ private fun DatabaseStatus(state: SettingsUiState, onCheck: () -> Unit) {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+private fun NotificationsOffRow(onEnable: () -> Unit) {
+    ListItem(
+        colors = transparentListItem(),
+        supportingContent = { Text(stringResource(R.string.app_update_notifications_off)) },
+        trailingContent = { TextButton(onClick = onEnable) { Text(stringResource(R.string.app_update_notifications_enable)) } },
+    ) { Text(stringResource(R.string.app_update_notifications)) }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 /** Installed version, a manual check, and its result; a newer release opens in the browser. */

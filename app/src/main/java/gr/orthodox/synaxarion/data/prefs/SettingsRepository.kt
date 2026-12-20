@@ -63,6 +63,8 @@ class SettingsRepository @Inject constructor(
         val appUpdateChecks = booleanPreferencesKey("app_update_checks")
         /** The release version last notified, so each one notifies once. */
         val lastNotifiedUpdate = stringPreferencesKey("last_notified_update")
+        /** The first-launch notification permission prompt has been shown (decision 78). */
+        val notificationPermissionAsked = booleanPreferencesKey("notification_permission_asked")
     }
 
     val settings: Flow<AppSettings> = dataStore.data.map { p ->
@@ -116,6 +118,16 @@ class SettingsRepository @Inject constructor(
     suspend fun setAppUpdateChecks(enabled: Boolean) = dataStore.edit { it[Keys.appUpdateChecks] = enabled }
     suspend fun lastNotifiedUpdate(): String? = dataStore.data.first()[Keys.lastNotifiedUpdate]
     suspend fun setLastNotifiedUpdate(version: String) = dataStore.edit { it[Keys.lastNotifiedUpdate] = version }
+
+    /** True the first time only: later calls find the prompt already shown. */
+    suspend fun claimNotificationPermissionPrompt(): Boolean {
+        var first = false
+        dataStore.edit { prefs ->
+            first = prefs[Keys.notificationPermissionAsked] != true
+            prefs[Keys.notificationPermissionAsked] = true
+        }
+        return first
+    }
 
     suspend fun setNotificationTime(hour: Int, minute: Int) = dataStore.edit {
         it[Keys.notificationHour] = hour

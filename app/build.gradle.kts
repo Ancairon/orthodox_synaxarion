@@ -64,6 +64,10 @@ android {
     }
 
     buildTypes {
+        // Installs beside the GitHub release, so one phone can hold both (decision 77).
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
