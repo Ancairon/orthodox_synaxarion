@@ -8,66 +8,45 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import gr.orthodox.synaxarion.BuildConfig
 import gr.orthodox.synaxarion.data.icons.IconStore
 import gr.orthodox.synaxarion.data.places.PlacesRepository
-import gr.orthodox.synaxarion.data.remote.RemoteContentSource
 import java.io.IOException
 
+/**
+ * Daily and manual refresh (decisions 82–83): downloads icons that failed before, then the
+ * published places. Saint texts come from saint.gr on demand, not from here.
+ */
 @HiltWorker
 class SyncWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val syncRepository: SyncRepository,
     private val iconStore: IconStore,
-    private val remoteContent: RemoteContentSource,
     private val places: PlacesRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         val manual = inputData.getBoolean(KEY_MANUAL, false)
         return try {
-            // Sample data batches are skipped when a remote content source provides the content.
-            val newEntries = if (!remoteContent.usesSampleData) {
-                0
-            } else {
-                when (val outcome = syncRepository.sync(BuildConfig.MANIFEST_URL)) {
-                    SyncOutcome.UpToDate -> 0
-                    is SyncOutcome.Updated -> outcome.inserted + outcome.updated
-                }
-            }
-            // Also runs when up to date, to fetch icons that failed on an earlier run.
+            // Icon failures are logged per icon inside IconStore and never fail the run.
             iconStore.sync()
-            syncPlaces()
-            Result.success(workDataOf(KEY_NEW_ENTRIES to newEntries))
+            val changed = places.syncPublished()
+            Result.success(workDataOf(KEY_CHANGED_PLACES to changed))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: IOException) {
-            Log.w(TAG, "Sync failed", e)
+            Log.w(TAG, "Places sync failed", e)
             // Background runs retry with backoff; a manual check reports the failure right away.
             if (manual) Result.failure() else Result.retry()
         } catch (e: Exception) {
-            // Malformed remote data: retrying will not help until the data is fixed.
-            Log.e(TAG, "Sync data error", e)
+            // Malformed places file: retrying will not help until the file is fixed.
+            Log.e(TAG, "Places data error", e)
             Result.failure()
-        }
-    }
-
-    /**
-     * Runs in every build, since places are keyed by saint.gr ids (decision 31). Failures only
-     * log: the repo may not exist yet (decision 41), and the last good copy stays in use.
-     */
-    private suspend fun syncPlaces() {
-        try {
-            places.syncPublished()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Places sync failed", e)
         }
     }
 
     companion object {
         const val KEY_MANUAL = "manual"
-        const val KEY_NEW_ENTRIES = "new_entries"
+        const val KEY_CHANGED_PLACES = "changed_places"
         private const val TAG = "SyncWorker"
     }
 }

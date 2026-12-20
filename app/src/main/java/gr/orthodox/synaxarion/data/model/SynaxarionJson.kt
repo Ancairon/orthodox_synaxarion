@@ -8,11 +8,7 @@ import kotlinx.serialization.json.Json
 /** Shared parser: unknown fields are ignored so newer data files stay readable by older app versions. */
 val SynaxarionJsonFormat = Json { ignoreUnknownKeys = true }
 
-/** A seed file or a remote batch file. */
-@Serializable
-data class SynaxarionBatch(val entries: List<SynaxarionEntryJson>)
-
-/** One entry as published in data files. Rule fields are described in docs/DESIGN.md. */
+/** One entry as cached from saint.gr. Rule fields are described in docs/DESIGN.md. */
 @Serializable
 data class SynaxarionEntryJson(
     val id: String,
@@ -48,16 +44,3 @@ data class SynaxarionEntryJson(
         iconUrl = icon,
     )
 }
-
-@Serializable
-data class SyncManifest(
-    val latestBatch: Int,
-    val batches: List<BatchRef>,
-)
-
-@Serializable
-data class BatchRef(
-    val version: Int,
-    /** Relative to the manifest URL. */
-    val path: String,
-)

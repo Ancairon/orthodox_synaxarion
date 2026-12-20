@@ -124,7 +124,6 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun fetch(date: LocalDate) {
         remoteStatus.value = when {
-            remoteContent.usesSampleData -> RemoteStatus.IDLE
             !remoteContent.covers(date) -> RemoteStatus.OTHER_YEAR
             else -> {
                 remoteStatus.value = RemoteStatus.LOADING

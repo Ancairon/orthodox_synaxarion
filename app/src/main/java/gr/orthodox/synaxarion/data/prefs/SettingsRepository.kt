@@ -33,13 +33,6 @@ data class AppSettings(
     val appUpdateChecks: Boolean = true,
 )
 
-data class SyncState(
-    val lastSyncedBatchVersion: Int = 0,
-    /** Time of the last successful remote check, or null if never synced. */
-    val lastSyncEpochMillis: Long? = null,
-    val seedVersion: Int = 0,
-)
-
 /** All persisted user settings and sync bookkeeping, backed by Preferences DataStore. */
 @Singleton
 class SettingsRepository @Inject constructor(
@@ -55,9 +48,8 @@ class SettingsRepository @Inject constructor(
         val homeMapVisible = booleanPreferencesKey("home_map_visible")
         val readerMapVisible = booleanPreferencesKey("reader_map_visible")
         val mapLegendVisible = booleanPreferencesKey("map_legend_visible")
-        val lastSyncedBatchVersion = intPreferencesKey("last_synced_batch_version")
-        val lastSyncEpochMillis = longPreferencesKey("last_sync_epoch_millis")
-        val seedVersion = intPreferencesKey("seed_version")
+        /** Time of the last successful places download (decision 82). */
+        val placesUpdatedAt = longPreferencesKey("places_updated_at")
         /** "<year>:<entryId>" for each saint opened in the Reader (decision 62). */
         val readEntries = stringSetPreferencesKey("read_entries")
         val appUpdateChecks = booleanPreferencesKey("app_update_checks")
@@ -85,13 +77,8 @@ class SettingsRepository @Inject constructor(
         )
     }
 
-    val syncState: Flow<SyncState> = dataStore.data.map { p ->
-        SyncState(
-            lastSyncedBatchVersion = p[Keys.lastSyncedBatchVersion] ?: 0,
-            lastSyncEpochMillis = p[Keys.lastSyncEpochMillis],
-            seedVersion = p[Keys.seedVersion] ?: 0,
-        )
-    }
+    /** Epoch millis of the last successful places download, or null if never. */
+    val placesUpdatedAt: Flow<Long?> = dataStore.data.map { it[Keys.placesUpdatedAt] }
 
     /** Entry ids read in the current calendar year; earlier years no longer count (decision 62). */
     val readThisYear: Flow<Set<String>> = dataStore.data.map { p ->
@@ -106,7 +93,6 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun currentSettings(): AppSettings = settings.first()
-    suspend fun currentSyncState(): SyncState = syncState.first()
 
     suspend fun setThemeMode(mode: ThemeMode) = dataStore.edit { it[Keys.themeMode] = mode.name }
     suspend fun setDynamicColor(enabled: Boolean) = dataStore.edit { it[Keys.dynamicColor] = enabled }
@@ -134,7 +120,5 @@ class SettingsRepository @Inject constructor(
         it[Keys.notificationMinute] = minute
     }
 
-    suspend fun setLastSyncedBatchVersion(version: Int) = dataStore.edit { it[Keys.lastSyncedBatchVersion] = version }
-    suspend fun setLastSyncEpochMillis(millis: Long) = dataStore.edit { it[Keys.lastSyncEpochMillis] = millis }
-    suspend fun setSeedVersion(version: Int) = dataStore.edit { it[Keys.seedVersion] = version }
+    suspend fun setPlacesUpdatedAt(millis: Long) = dataStore.edit { it[Keys.placesUpdatedAt] = millis }
 }

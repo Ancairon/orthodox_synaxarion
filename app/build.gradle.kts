@@ -9,9 +9,9 @@ plugins {
     alias(libs.plugins.room)
 }
 
-// Remote sync source. Override at build time with -PmanifestUrl=... (e.g. a local test server).
-val manifestUrl: String = (findProperty("manifestUrl") as String?)
-    ?: "https://raw.githubusercontent.com/Ancairon/orthodox_synaxarion/main/data/manifest.json"
+// Published saint places (decision 6). Override at build time with -PplacesUrl=... (e.g. a local test server).
+val placesUrl: String = (findProperty("placesUrl") as String?)
+    ?: "https://raw.githubusercontent.com/Ancairon/orthodox_synaxarion/main/data/places.json"
 
 // Repository the debug-only places editor opens pull requests on (docs/DESIGN.md, decision 41).
 val placesRepo: String = (findProperty("placesRepo") as String?) ?: "Ancairon/orthodox_synaxarion"
@@ -47,7 +47,7 @@ android {
         versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "MANIFEST_URL", "\"$manifestUrl\"")
+        buildConfigField("String", "PLACES_URL", "\"$placesUrl\"")
         buildConfigField("String", "PLACES_REPO", "\"$placesRepo\"")
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }

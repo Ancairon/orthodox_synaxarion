@@ -40,7 +40,6 @@ class SaintGrContentSource @Inject constructor(
     private val fetchedTexts = context.getSharedPreferences("saint_gr_texts", Context.MODE_PRIVATE)
     private val mutex = Mutex()
 
-    override val usesSampleData = false
 
     /** saint.gr's day pages always describe the current year (decision 28). */
     override fun covers(date: LocalDate) = date.year == LocalDate.now().year

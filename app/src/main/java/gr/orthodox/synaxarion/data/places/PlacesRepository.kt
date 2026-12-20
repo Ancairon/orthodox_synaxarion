@@ -16,6 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import gr.orthodox.synaxarion.BuildConfig
+import gr.orthodox.synaxarion.data.prefs.SettingsRepository
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -33,6 +34,7 @@ import javax.inject.Singleton
 class PlacesRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val httpClient: OkHttpClient,
+    private val settings: SettingsRepository,
     drafts: PlacesDrafts,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -50,17 +52,18 @@ class PlacesRepository @Inject constructor(
 
     fun observe(id: String): Flow<SaintPlaces?> = places.map { it[id] }
 
-    /** Downloads `places.json` from next to the sync manifest (`data/places.json` in the repo). */
-    suspend fun syncPublished() {
-        val url = BuildConfig.MANIFEST_URL.toHttpUrl().resolve(FILE_NAME) ?: throw IOException("Invalid places URL")
-        sync(url)
-    }
+    /** Saints with published places, drafts excluded (decision 82). */
+    val publishedCount: Flow<Int> = published.filterNotNull().map { it.size }
+
+    /** Downloads `data/places.json` from the repo; returns how many saints' places changed. */
+    suspend fun syncPublished(): Int = sync(BuildConfig.PLACES_URL.toHttpUrl())
 
     /**
      * Downloads `places.json`. A file that does not parse is rejected and the last good copy stays.
+     * Returns how many saints were added, changed or removed.
      * @throws IOException on network or HTTP errors.
      */
-    suspend fun sync(url: HttpUrl) = withContext(Dispatchers.IO) {
+    suspend fun sync(url: HttpUrl): Int = withContext(Dispatchers.IO) {
         val text = httpClient.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("HTTP ${response.code} for $url")
             response.body.string()
@@ -70,7 +73,11 @@ class PlacesRepository @Inject constructor(
             val tmp = File(file.parentFile, "$FILE_NAME.tmp")
             tmp.writeText(text)
             if (!tmp.renameTo(file)) throw IOException("Could not replace $file")
-            published.value = saints.associateBy { it.id }
+            val fresh = saints.associateBy { it.id }
+            val changed = changedSaints(published.value ?: loadStored(), fresh)
+            published.value = fresh
+            settings.setPlacesUpdatedAt(System.currentTimeMillis())
+            changed
         }
     }
 
@@ -95,3 +102,7 @@ class PlacesRepository @Inject constructor(
         private const val TAG = "PlacesRepository"
     }
 }
+
+/** Saints whose places were added, changed or removed between two published files. */
+internal fun changedSaints(old: Map<String, SaintPlaces>, new: Map<String, SaintPlaces>): Int =
+    (old.keys + new.keys).count { old[it] != new[it] }

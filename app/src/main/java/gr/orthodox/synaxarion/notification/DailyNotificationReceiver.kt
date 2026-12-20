@@ -35,7 +35,6 @@ class DailyNotificationReceiver : BroadcastReceiver() {
                 if (!current.notificationsEnabled) return@launch
                 // Schedule tomorrow first so a failure below cannot stop future notifications.
                 scheduler.schedule(current.notificationHour, current.notificationMinute)
-                repository.ensureSeeded()
                 val today = LocalDate.now()
                 // Best effort: without a connection the notification uses whatever is cached.
                 try {

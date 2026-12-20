@@ -8,9 +8,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import gr.orthodox.synaxarion.data.SynaxarionRepository
+import gr.orthodox.synaxarion.data.places.PlacesRepository
 import gr.orthodox.synaxarion.data.prefs.AppSettings
 import gr.orthodox.synaxarion.data.prefs.SettingsRepository
-import gr.orthodox.synaxarion.data.prefs.SyncState
 import gr.orthodox.synaxarion.data.prefs.ThemeMode
 import gr.orthodox.synaxarion.data.sync.SyncScheduler
 import gr.orthodox.synaxarion.data.sync.SyncWorker
@@ -26,7 +26,7 @@ import javax.inject.Inject
 sealed interface ManualSyncStatus {
     data object Idle : ManualSyncStatus
     data object Running : ManualSyncStatus
-    data class Done(val newEntries: Int) : ManualSyncStatus
+    data class Done(val changedPlaces: Int) : ManualSyncStatus
     data object Failed : ManualSyncStatus
 }
 
@@ -41,8 +41,10 @@ sealed interface AppUpdateStatus {
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
-    val sync: SyncState = SyncState(),
     val entryCount: Int = 0,
+    /** Saints with published places and when they were last downloaded (decision 82). */
+    val placesCount: Int = 0,
+    val placesUpdatedAt: Long? = null,
     val manualSync: ManualSyncStatus = ManualSyncStatus.Idle,
     val appUpdate: AppUpdateStatus = AppUpdateStatus.Idle,
 )
@@ -54,18 +56,21 @@ class SettingsViewModel @Inject constructor(
     private val syncScheduler: SyncScheduler,
     private val appUpdateScheduler: AppUpdateScheduler,
     repository: SynaxarionRepository,
+    places: PlacesRepository,
     /** Debug builds add the places editor's settings (decision 34). */
     val editorHooks: PlacesEditorHooks,
 ) : ViewModel() {
 
+    private val placesInfo = combine(places.publishedCount, settingsRepository.placesUpdatedAt, ::Pair)
+
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
-        settingsRepository.syncState,
         repository.observeCount(),
+        placesInfo,
         syncScheduler.observeManualSync(),
         appUpdateScheduler.observeManualCheck(),
-    ) { settings, sync, count, work, updateWork ->
-        SettingsUiState(settings, sync, count, work.toStatus(), updateWork.toUpdateStatus())
+    ) { settings, count, (placesCount, placesUpdatedAt), work, updateWork ->
+        SettingsUiState(settings, count, placesCount, placesUpdatedAt, work.toStatus(), updateWork.toUpdateStatus())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settingsRepository.setThemeMode(mode) }
@@ -104,7 +109,7 @@ class SettingsViewModel @Inject constructor(
     private fun WorkInfo?.toStatus(): ManualSyncStatus = when (this?.state) {
         null, WorkInfo.State.CANCELLED -> ManualSyncStatus.Idle
         WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED -> ManualSyncStatus.Running
-        WorkInfo.State.SUCCEEDED -> ManualSyncStatus.Done(outputData.getInt(SyncWorker.KEY_NEW_ENTRIES, 0))
+        WorkInfo.State.SUCCEEDED -> ManualSyncStatus.Done(outputData.getInt(SyncWorker.KEY_CHANGED_PLACES, 0))
         WorkInfo.State.FAILED -> ManualSyncStatus.Failed
     }
 

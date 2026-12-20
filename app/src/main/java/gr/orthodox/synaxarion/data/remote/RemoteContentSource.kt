@@ -7,9 +7,6 @@ import java.time.LocalDate
  */
 interface RemoteContentSource {
 
-    /** True when the bundled sample seed and the sample data batches should be used. */
-    val usesSampleData: Boolean
-
     /** Whether [date] can be fetched from the remote source. */
     fun covers(date: LocalDate): Boolean
 

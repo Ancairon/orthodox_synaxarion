@@ -10,9 +10,9 @@ Greek Orthodox Synaxaria offline, following the New Calendar (Church of Greece).
 | 1 | App id / min SDK | `gr.orthodox.synaxarion`, minSdk 26 (java.time without desugaring) |
 | 2 | UI language | ~~Greek + English following the device locale~~ superseded by #15 |
 | 3 | Feast rules | `fixed` (month/day), `paschaOffset`, `sundayWithinDays` (Sunday inside a fixed date window) and a transfer rule (`beforePaschaMoveTo`, e.g. St. George to Bright Monday) |
-| 4 | Sync semantics | Append-only plus a small per-entry `rev` (optional, default 1). Higher `rev` replaces the stored entry; nothing is ever deleted. |
-| 5 | Attribution | Per-entry `source` field shown in the reader footer. Seed entries are marked as sample text. |
-| 6 | Manifest URL | Build-time constant (`BuildConfig.MANIFEST_URL`), overridable with `-PmanifestUrl=...`. Not user-editable. |
+| 4 | Sync semantics | Append-only plus a small per-entry `rev` (optional, default 1). Higher `rev` replaces the stored entry; nothing is ever deleted. The merge still applies to saint.gr entries; the batch download it was made for is removed (decision 83). |
+| 5 | Attribution | Per-entry `source` field shown in the reader footer. ~~Seed entries are marked as sample text.~~ No seed since decision 83. |
+| 6 | ~~Manifest URL~~ Places URL | ~~`BuildConfig.MANIFEST_URL`~~ superseded by decision 83: `BuildConfig.PLACES_URL` (`data/places.json` on GitHub `main`), overridable with `-PplacesUrl=...`. Not user-editable. |
 | 7 | Notification timing | ~~Inexact only~~ superseded by #14 (inexact alarms ~24h ahead get up to a 1-hour window) |
 | 8 | Season badge | Triodion, Great Lent, Holy Week, Bright Week, Pentecostarion, Apostles' Fast, Dormition Fast, Nativity Fast, Dodecaemeron, Ordinary time |
 | 9 | Date range | 1900–2099 (Julian Pascha + 13 days). Pickers and navigation are clamped to this range. |
@@ -31,7 +31,7 @@ Greek Orthodox Synaxaria offline, following the New Calendar (Church of Greece).
 | 22 | Fasting placement | Home chip next to the season badge and the first line of the daily notification. (The Reader date line was removed: the Reader shows only the saint.) |
 | 23 | Vibrant colors | No library, no new palette generation: use the existing dynamic/fallback colors more boldly in the UI, in all themes including OLED (OLED keeps pure black backgrounds). |
 | 24 | saint.gr source (all builds since decision 79) | On demand only: opening a day fetches its list (1 request), opening a saint fetches its text (1 request). Everything is cached; nothing is fetched twice. Search covers cached content only (saint.gr has no search of its own). |
-| 25 | Sample data (all builds since decision 79) | Hidden: no bundled seed and no sample batches; only saint.gr content. |
+| 25 | Sample data (all builds since decision 79) | Hidden: no bundled seed and no sample batches; only saint.gr content. Removed entirely by decision 83. |
 | 26 | Code location | saint.gr code lives in the debug source set only; release builds bind a no-op source. Superseded by decision 79: saint.gr code is in the main source set. |
 | 27 | Saints per day | All of them, in saint.gr's order. |
 | 28 | Other years | saint.gr day pages always describe the current year, so they are fetched only for current-year dates. Other years show cached entries (assumed fixed until their own page says Pascha-based) with a note. |
@@ -88,6 +88,8 @@ Greek Orthodox Synaxaria offline, following the New Calendar (Church of Greece).
 | 79 | saint.gr in every build | Release builds read saint.gr on demand exactly like debug builds (decisions 24, 27, 28), so the public app has the real content; credited everywhere (decision 80). Sample entries seeded by release 1.0.0 are deleted on start (saint.gr entry ids all start with `saintgr-`). The places editor stays debug-only (decision 34). |
 | 80 | Credits | Ρυθμίσεις → Σχετικά lists each source with a link: saint.gr (texts, icons, day lists, fasting typikon), OpenStreetMap contributors (ODbL), OpenFreeMap, OpenMapTiles, MapLibre, alexstyl/Greek-namedays, and the app's source code. Every map shows "OpenFreeMap · © OpenMapTiles · © OpenStreetMap"; the Reader shows "Πηγή: saint.gr" per saint; the editor's place search credits Nominatim / OpenStreetMap; `namedays.json` carries its source; the README lists all of them. |
 | 81 | No location permission | The app never uses location. MapLibre's manifest declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` for its optional position display, so the app manifest removes both at merge time. Showing the user's position on a map would need them back. |
+| 82 | Settings: data section | Titled "Δεδομένα". Shows "Αποθηκευμένοι άγιοι: N" (saint.gr entries cached on the device, available offline) and "Χάρτες: N άγιοι" with "Τελευταία ενημέρωση" (time of the last successful places download, background or manual). Counts are of published places only, not local drafts. The button is "Ενημέρωση χαρτών"; its result says how many saints' places were added, changed or removed ("Ενημερώθηκαν N άγιοι"), "Καμία αλλαγή", or that the check failed. A failed places download fails a manual run and is retried by the daily run; icon failures stay silent. The manual run has no network condition, so offline it fails at once instead of waiting; the daily run still waits for a network. |
+| 83 | Sample data system removed | The bundled seed, the remote manifest and batches (`data/manifest.json`, `data/batches/`), the batch downloader, the `usesSampleData` switch and their stored settings are removed: every build reads saint.gr (decision 79). The daily job downloads missing icons and `places.json`. Removing samples that release 1.0.0 seeded stays at start-up for now, to be dropped in a later release. 1.0.0 itself can no longer sync; it still gets the update notice (decision 76). |
 
 ## Calendar engine
 
@@ -99,9 +101,9 @@ Greek Orthodox Synaxaria offline, following the New Calendar (Church of Greece).
 - SQL only pre-filters candidate rows for a date; `OrthodoxCalendarCalculator`
   decides whether a rule occurs on that date.
 
-## Data format (seed and remote batches)
+## Entry format
 
-One format for `assets/seed_synaxaria.json` and every remote batch:
+The shape every cached entry has; saint.gr content is converted to it (decision 83 removed the seed and remote batches):
 
 ```json
 {
@@ -129,22 +131,6 @@ Rule fields (exactly one rule shape per entry):
 
 Optional fields: `rev` (default 1), `rank` (default 5; lower is shown first), `source`,
 `icon` (absolute URL of the saint's icon, e.g. `https://files.saint.gr/photos/standard/1124/AgiosKlimis01.jpg`).
-
-Remote `manifest.json`:
-
-```json
-{
-  "latestBatch": 2,
-  "batches": [
-    { "version": 1, "path": "batches/batch_0001.json" },
-    { "version": 2, "path": "batches/batch_0002.json" }
-  ]
-}
-```
-
-`path` is relative to the manifest URL. Each batch is applied in one database
-transaction and `lastSyncedBatchVersion` is advanced after each batch, so an
-interrupted sync resumes where it stopped.
 
 ## Search
 

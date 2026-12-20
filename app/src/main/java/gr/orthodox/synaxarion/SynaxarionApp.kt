@@ -36,7 +36,7 @@ class SynaxarionApp : Application(), Configuration.Provider {
         NotificationHelper.createChannel(this)
         syncScheduler.schedulePeriodic()
         appScope.launch {
-            repository.ensureSeeded()
+            repository.removeOldSamples()
             // Re-arm the alarm: it is lost after force-stop and must exist after an update.
             val current = settings.currentSettings()
             appUpdateScheduler.setWeekly(current.appUpdateChecks)

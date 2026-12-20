@@ -59,14 +59,21 @@
     <string name="settings_notification_denied">Οι ειδοποιήσεις είναι αποκλεισμένες για την εφαρμογή</string>
     <string name="settings_open_system_settings">Άνοιγμα ρυθμίσεων συστήματος</string>
     <string name="settings_notification_time">Ώρα ειδοποίησης</string>
-    <string name="settings_database">Βάση δεδομένων εκτός σύνδεσης</string>
-    <string name="settings_entries_count">%1$d αποθηκευμένες καταχωρίσεις</string>
-    <string name="settings_last_sync">Τελευταίος συγχρονισμός: %1$s</string>
-    <string name="settings_batch_version">Πακέτο δεδομένων: %1$d</string>
+    <string name="settings_data">Δεδομένα</string>
+    <string name="settings_saved_saints">Αποθηκευμένοι άγιοι: %1$d</string>
+    <string name="settings_saved_saints_offline">Διαθέσιμοι χωρίς σύνδεση</string>
+    <plurals name="settings_places_count">
+        <item quantity="one">Χάρτες: %1$d άγιος</item>
+        <item quantity="other">Χάρτες: %1$d άγιοι</item>
+    </plurals>
+    <string name="settings_places_updated">Τελευταία ενημέρωση: %1$s</string>
     <string name="settings_never">ποτέ</string>
-    <string name="settings_check_updates">Έλεγχος για ενημερώσεις</string>
-    <string name="sync_up_to_date">Ενημερωμένο</string>
-    <string name="sync_new_entries">%1$d νέες ή ενημερωμένες καταχωρίσεις</string>
+    <string name="settings_update_places">Ενημέρωση χαρτών</string>
+    <plurals name="sync_places_changed">
+        <item quantity="one">Ενημερώθηκε %1$d άγιος</item>
+        <item quantity="other">Ενημερώθηκαν %1$d άγιοι</item>
+    </plurals>
+    <string name="sync_no_changes">Καμία αλλαγή</string>
     <string name="sync_failed">Ο έλεγχος απέτυχε. Δοκιμάστε αργότερα.</string>
 
     <string name="notification_channel_name">Συναξάρι ημέρας</string>

@@ -59,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -193,8 +194,8 @@ fun SettingsScreen(
                 ) { Text(stringResource(R.string.settings_exact_time)) }
             }
 
-            SectionHeader(stringResource(R.string.settings_database))
-            DatabaseStatus(state, onCheck = viewModel::checkForUpdates)
+            SectionHeader(stringResource(R.string.settings_data))
+            DataStatus(state, onUpdatePlaces = viewModel::checkForUpdates)
             // Debug builds are signed differently and cannot update from GitHub (decision 76).
             if (!BuildConfig.DEBUG) {
                 SectionHeader(stringResource(R.string.settings_app_updates))
@@ -320,40 +321,39 @@ private fun ThemeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit, mo
 }
 
 @Composable
-private fun DatabaseStatus(state: SettingsUiState, onCheck: () -> Unit) {
-    val lastSync = state.sync.lastSyncEpochMillis?.let {
+private fun DataStatus(state: SettingsUiState, onUpdatePlaces: () -> Unit) {
+    val placesUpdated = state.placesUpdatedAt?.let {
         Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(APP_LOCALE))
     } ?: stringResource(R.string.settings_never)
 
     ListItem(
         colors = transparentListItem(),
-        supportingContent = {
-            Column {
-                Text(stringResource(R.string.settings_last_sync, lastSync))
-                Text(stringResource(R.string.settings_batch_version, state.sync.lastSyncedBatchVersion))
-            }
-        },
-    ) { Text(stringResource(R.string.settings_entries_count, state.entryCount)) }
+        supportingContent = { Text(stringResource(R.string.settings_saved_saints_offline)) },
+    ) { Text(stringResource(R.string.settings_saved_saints, state.entryCount)) }
+    ListItem(
+        colors = transparentListItem(),
+        supportingContent = { Text(stringResource(R.string.settings_places_updated, placesUpdated)) },
+    ) { Text(pluralStringResource(R.plurals.settings_places_count, state.placesCount, state.placesCount)) }
     Row(
         modifier = Modifier.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val running = state.manualSync == ManualSyncStatus.Running
-        Button(onClick = onCheck, enabled = !running) {
+        Button(onClick = onUpdatePlaces, enabled = !running) {
             if (running) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
             } else {
                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.settings_check_updates))
+            Text(stringResource(R.string.settings_update_places))
         }
         val message = when (val s = state.manualSync) {
             is ManualSyncStatus.Done ->
-                if (s.newEntries == 0) stringResource(R.string.sync_up_to_date)
-                else stringResource(R.string.sync_new_entries, s.newEntries)
+                if (s.changedPlaces == 0) stringResource(R.string.sync_no_changes)
+                else pluralStringResource(R.plurals.sync_places_changed, s.changedPlaces, s.changedPlaces)
             ManualSyncStatus.Failed -> stringResource(R.string.sync_failed)
             else -> null
         }

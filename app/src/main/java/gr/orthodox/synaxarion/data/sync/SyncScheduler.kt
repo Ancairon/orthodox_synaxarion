@@ -31,9 +31,9 @@ class SyncScheduler @Inject constructor(
         workManager.enqueueUniquePeriodicWork(PERIODIC_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    /** No network constraint: offline, the user sees the failure at once instead of a waiting spinner (decision 82). */
     fun syncNow() {
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
-            .setConstraints(networkConstraint)
             .setInputData(workDataOf(SyncWorker.KEY_MANUAL to true))
             .build()
         workManager.enqueueUniqueWork(MANUAL_WORK, ExistingWorkPolicy.REPLACE, request)
