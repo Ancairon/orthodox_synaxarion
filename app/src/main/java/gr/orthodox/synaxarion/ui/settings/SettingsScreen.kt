@@ -1,5 +1,9 @@
 package gr.orthodox.synaxarion.ui.settings
 
+import gr.orthodox.synaxarion.BuildConfig
+import androidx.compose.material3.TopAppBarDefaults
+import gr.orthodox.synaxarion.ui.components.frameColor
+import gr.orthodox.synaxarion.ui.components.InnerScreen
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -103,12 +107,19 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.settings)) }) },
+        containerColor = frameColor(),
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.settings)) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = frameColor(), scrolledContainerColor = frameColor()),
+            )
+        },
     ) { padding ->
+        // Settings scroll inside the rounded inner screen (decision 72).
+        InnerScreen(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = bottomInset)) {
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(top = padding.calculateTopPadding())
                 .verticalScroll(rememberScrollState()),
         ) {
             SectionHeader(stringResource(R.string.settings_appearance))
@@ -177,7 +188,20 @@ fun SettingsScreen(
 
             SectionHeader(stringResource(R.string.settings_database))
             DatabaseStatus(state, onCheck = viewModel::checkForUpdates)
-            Spacer(Modifier.height(bottomInset + 24.dp))
+            // Debug builds are signed differently and cannot update from GitHub (decision 76).
+            if (!BuildConfig.DEBUG) {
+                SectionHeader(stringResource(R.string.settings_app_updates))
+                SwitchItem(
+                    title = stringResource(R.string.settings_app_update_weekly),
+                    subtitle = stringResource(R.string.settings_app_update_weekly_desc),
+                    checked = state.settings.appUpdateChecks,
+                    onCheckedChange = viewModel::setAppUpdateChecks,
+                )
+                AppUpdateStatusRow(state.appUpdate, onCheck = viewModel::checkForAppUpdate)
+            }
+            viewModel.editorHooks.SettingsSection()
+            Spacer(Modifier.height(24.dp))
+        }
         }
     }
 
@@ -309,6 +333,46 @@ private fun DatabaseStatus(state: SettingsUiState, onCheck: () -> Unit) {
         }
         message?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Installed version, a manual check, and its result; a newer release opens in the browser. */
+@Composable
+private fun AppUpdateStatusRow(status: AppUpdateStatus, onCheck: () -> Unit) {
+    val context = LocalContext.current
+    ListItem(
+        colors = transparentListItem(),
+        supportingContent = {
+            Text(
+                when (status) {
+                    AppUpdateStatus.Idle, AppUpdateStatus.Running -> stringResource(R.string.app_update_installed, BuildConfig.VERSION_NAME)
+                    AppUpdateStatus.UpToDate -> stringResource(R.string.app_update_latest, BuildConfig.VERSION_NAME)
+                    is AppUpdateStatus.Available -> stringResource(R.string.app_update_available, status.update.version, BuildConfig.VERSION_NAME)
+                    AppUpdateStatus.Failed -> stringResource(R.string.app_update_failed)
+                },
+            )
+        },
+    ) { Text(stringResource(R.string.settings_app_version)) }
+    Row(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val running = status == AppUpdateStatus.Running
+        Button(onClick = onCheck, enabled = !running) {
+            if (running) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalContentColor.current)
+            } else {
+                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.settings_app_update_check))
+        }
+        if (status is AppUpdateStatus.Available) {
+            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(status.update.pageUrl))) }) {
+                Text(stringResource(R.string.app_update_open))
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import gr.orthodox.synaxarion.BuildConfig
 import gr.orthodox.synaxarion.data.icons.IconStore
+import gr.orthodox.synaxarion.data.places.PlacesRepository
 import gr.orthodox.synaxarion.data.remote.RemoteContentSource
 import java.io.IOException
 
@@ -20,6 +21,7 @@ class SyncWorker @AssistedInject constructor(
     private val syncRepository: SyncRepository,
     private val iconStore: IconStore,
     private val remoteContent: RemoteContentSource,
+    private val places: PlacesRepository,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
@@ -36,6 +38,7 @@ class SyncWorker @AssistedInject constructor(
             }
             // Also runs when up to date, to fetch icons that failed on an earlier run.
             iconStore.sync()
+            syncPlaces()
             Result.success(workDataOf(KEY_NEW_ENTRIES to newEntries))
         } catch (e: IOException) {
             Log.w(TAG, "Sync failed", e)
@@ -45,6 +48,20 @@ class SyncWorker @AssistedInject constructor(
             // Malformed remote data: retrying will not help until the data is fixed.
             Log.e(TAG, "Sync data error", e)
             Result.failure()
+        }
+    }
+
+    /**
+     * Runs in every build, since places are keyed by saint.gr ids (decision 31). Failures only
+     * log: the repo may not exist yet (decision 41), and the last good copy stays in use.
+     */
+    private suspend fun syncPlaces() {
+        try {
+            places.syncPublished()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Places sync failed", e)
         }
     }
 

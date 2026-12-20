@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import dagger.hilt.android.AndroidEntryPoint
 import gr.orthodox.synaxarion.data.icons.IconStore
 import gr.orthodox.synaxarion.data.prefs.SettingsRepository
+import gr.orthodox.synaxarion.ui.places.PlacesEditorHooks
 import gr.orthodox.synaxarion.ui.setAppContent
 import gr.orthodox.synaxarion.withAppLocale
 import javax.inject.Inject
@@ -20,6 +21,7 @@ class ReaderActivity : ComponentActivity() {
 
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var iconStore: IconStore
+    @Inject lateinit var editorHooks: PlacesEditorHooks
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase.withAppLocale())
@@ -28,7 +30,11 @@ class ReaderActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setAppContent(settingsRepository, iconStore) {
-            ReaderScreen(onBack = { onBackPressedDispatcher.onBackPressed() })
+            val entryId = intent.getStringExtra(EXTRA_ENTRY_ID).orEmpty()
+            ReaderScreen(
+                onBack = { onBackPressedDispatcher.onBackPressed() },
+                onEditPlaces = editorHooks.editorIntent(this, entryId)?.let { editor -> { startActivity(editor) } },
+            )
         }
     }
 

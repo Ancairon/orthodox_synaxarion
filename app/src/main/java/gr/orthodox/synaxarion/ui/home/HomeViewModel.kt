@@ -10,6 +10,13 @@ import gr.orthodox.synaxarion.calendar.LiturgicalSeason
 import gr.orthodox.synaxarion.calendar.OrthodoxCalendarCalculator
 import gr.orthodox.synaxarion.data.SynaxarionRepository
 import gr.orthodox.synaxarion.data.db.SynaxarionEntity
+import gr.orthodox.synaxarion.data.namedays.DayNamedays
+import gr.orthodox.synaxarion.data.namedays.NamedaysRepository
+import gr.orthodox.synaxarion.data.places.PlacesRepository
+import gr.orthodox.synaxarion.data.places.SaintPlaces
+import gr.orthodox.synaxarion.data.places.onDate
+import gr.orthodox.synaxarion.data.prefs.SettingsRepository
+import gr.orthodox.synaxarion.ui.places.orderLikeDay
 import gr.orthodox.synaxarion.data.remote.RemoteContentSource
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,6 +26,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
@@ -34,7 +42,18 @@ data class HomeUiState(
     val entries: List<SynaxarionEntity>,
     val loading: Boolean,
     val remote: RemoteStatus = RemoteStatus.IDLE,
+    val mapVisible: Boolean = false,
+    /** The day's saints that have places, in the list's order (decision 45). */
+    val mapSaints: List<SaintPlaces> = emptyList(),
+    /** The day's listed saints without places. */
+    val withoutPlaces: Int = 0,
+    /** Saints opened this year; their cards are greyed (decision 62). */
+    val readIds: Set<String> = emptySet(),
+    val namedays: DayNamedays = DayNamedays.NONE,
 ) {
+    /** Saints with places get a pin on their card (decision 61). */
+    val placeIds: Set<String> get() = mapSaints.mapTo(HashSet()) { it.id }
+
     val isToday: Boolean get() = date == LocalDate.now()
     val canGoBack: Boolean get() = date.isAfter(OrthodoxCalendarCalculator.MIN_DATE)
     val canGoForward: Boolean get() = date.isBefore(OrthodoxCalendarCalculator.MAX_DATE)
@@ -45,6 +64,9 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     private val repository: SynaxarionRepository,
     private val remoteContent: RemoteContentSource,
+    places: PlacesRepository,
+    private val namedays: NamedaysRepository,
+    private val settings: SettingsRepository,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
@@ -63,9 +85,17 @@ class HomeViewModel @Inject constructor(
     val uiState: StateFlow<HomeUiState> = selectedEpochDay
         .flatMapLatest { epochDay ->
             val date = LocalDate.ofEpochDay(epochDay)
-            combine(repository.observeDay(date), remoteStatus) { entries, remote ->
-                HomeUiState(date, OrthodoxCalendarCalculator.season(date), Fasting.level(date), entries, loading = false, remote = remote)
-            }
+            combine(repository.observeDay(date), remoteStatus, places.places, settings.settings, settings.readThisYear) { entries, remote, allPlaces, prefs, read ->
+                val ids = entries.map { it.entryId }
+                val mapSaints = orderLikeDay(allPlaces.values.onDate(date), ids)
+                HomeUiState(
+                    date, OrthodoxCalendarCalculator.season(date), Fasting.level(date), entries, loading = false, remote = remote,
+                    mapVisible = prefs.homeMapVisible,
+                    mapSaints = mapSaints,
+                    withoutPlaces = ids.count { id -> mapSaints.none { it.id == id } },
+                    readIds = read,
+                )
+            }.combine(flow { emit(namedays.forDate(date)) }) { state, names -> state.copy(namedays = names) }
         }
         .stateIn(
             viewModelScope,
@@ -83,6 +113,10 @@ class HomeViewModel @Inject constructor(
     fun previousDay() = selectDate(LocalDate.ofEpochDay(selectedEpochDay.value).minusDays(1))
     fun nextDay() = selectDate(LocalDate.ofEpochDay(selectedEpochDay.value).plusDays(1))
     fun today() = selectDate(LocalDate.now())
+
+    fun toggleMap() {
+        viewModelScope.launch { settings.setHomeMapVisible(!uiState.value.mapVisible) }
+    }
 
     fun retry() {
         retryRequests.value++

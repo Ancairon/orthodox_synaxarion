@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -11,6 +13,26 @@ plugins {
 val manifestUrl: String = (findProperty("manifestUrl") as String?)
     ?: "https://raw.githubusercontent.com/Ancairon/orthodox_synaxarion/main/data/manifest.json"
 
+// Repository the debug-only places editor opens pull requests on (docs/DESIGN.md, decision 41).
+val placesRepo: String = (findProperty("placesRepo") as String?) ?: "Ancairon/orthodox_synaxarion"
+
+// Repository whose GitHub releases the app checks for updates (decision 76).
+val updateRepo: String = (findProperty("updateRepo") as String?) ?: "Ancairon/orthodox_synaxarion"
+
+// Release CI passes the tag's X.Y.Z; versionCode follows from it so every release increases it.
+val appVersionName: String = (findProperty("appVersionName") as String?) ?: "1.0.0"
+val appVersionCode: Int = appVersionName.split('.').let { parts ->
+    require(parts.size == 3 && parts.all { it.toIntOrNull() in 0..99 }) { "appVersionName must be X.Y.Z with parts 0–99: $appVersionName" }
+    parts[0].toInt() * 10000 + parts[1].toInt() * 100 + parts[2].toInt()
+}
+
+// Release signing, from environment variables (CI) or local.properties; unsigned when absent.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+}
+fun signingValue(env: String, local: String): String? = System.getenv(env) ?: localProperties.getProperty(local)
+val releaseKeystore: String? = signingValue("SYNAXARION_KEYSTORE", "synaxarion.keystore")
+
 android {
     namespace = "gr.orthodox.synaxarion"
     compileSdk {
@@ -21,11 +43,24 @@ android {
         applicationId = "gr.orthodox.synaxarion"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "MANIFEST_URL", "\"$manifestUrl\"")
+        buildConfigField("String", "PLACES_REPO", "\"$placesRepo\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = signingValue("SYNAXARION_KEYSTORE_PASSWORD", "synaxarion.keystorePassword")
+                keyAlias = signingValue("SYNAXARION_KEY_ALIAS", "synaxarion.keyAlias")
+                keyPassword = signingValue("SYNAXARION_KEY_PASSWORD", "synaxarion.keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -33,6 +68,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -80,11 +116,13 @@ dependencies {
 
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
+    implementation(libs.maplibre.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

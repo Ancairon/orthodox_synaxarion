@@ -1,5 +1,8 @@
 package gr.orthodox.synaxarion.ui.settings
 
+import gr.orthodox.synaxarion.data.update.AppUpdateWorker
+import gr.orthodox.synaxarion.data.update.AppUpdateScheduler
+import gr.orthodox.synaxarion.data.update.AppUpdate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
@@ -17,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import gr.orthodox.synaxarion.ui.places.PlacesEditorHooks
 import javax.inject.Inject
 
 sealed interface ManualSyncStatus {
@@ -26,11 +30,21 @@ sealed interface ManualSyncStatus {
     data object Failed : ManualSyncStatus
 }
 
+/** Result of the last manual release check (decision 76). */
+sealed interface AppUpdateStatus {
+    data object Idle : AppUpdateStatus
+    data object Running : AppUpdateStatus
+    data object UpToDate : AppUpdateStatus
+    data class Available(val update: AppUpdate) : AppUpdateStatus
+    data object Failed : AppUpdateStatus
+}
+
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
     val sync: SyncState = SyncState(),
     val entryCount: Int = 0,
     val manualSync: ManualSyncStatus = ManualSyncStatus.Idle,
+    val appUpdate: AppUpdateStatus = AppUpdateStatus.Idle,
 )
 
 @HiltViewModel
@@ -38,7 +52,10 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val notificationScheduler: DailyNotificationScheduler,
     private val syncScheduler: SyncScheduler,
+    private val appUpdateScheduler: AppUpdateScheduler,
     repository: SynaxarionRepository,
+    /** Debug builds add the places editor's settings (decision 34). */
+    val editorHooks: PlacesEditorHooks,
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -46,8 +63,9 @@ class SettingsViewModel @Inject constructor(
         settingsRepository.syncState,
         repository.observeCount(),
         syncScheduler.observeManualSync(),
-    ) { settings, sync, count, work ->
-        SettingsUiState(settings, sync, count, work.toStatus())
+        appUpdateScheduler.observeManualCheck(),
+    ) { settings, sync, count, work, updateWork ->
+        SettingsUiState(settings, sync, count, work.toStatus(), updateWork.toUpdateStatus())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settingsRepository.setThemeMode(mode) }
@@ -74,6 +92,13 @@ class SettingsViewModel @Inject constructor(
 
     fun checkForUpdates() = syncScheduler.syncNow()
 
+    fun checkForAppUpdate() = appUpdateScheduler.checkNow()
+
+    fun setAppUpdateChecks(enabled: Boolean) = viewModelScope.launch {
+        settingsRepository.setAppUpdateChecks(enabled)
+        appUpdateScheduler.setWeekly(enabled)
+    }
+
     fun exactAlarmsAllowed(): Boolean = notificationScheduler.canScheduleExact()
 
     private fun WorkInfo?.toStatus(): ManualSyncStatus = when (this?.state) {
@@ -81,5 +106,16 @@ class SettingsViewModel @Inject constructor(
         WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED -> ManualSyncStatus.Running
         WorkInfo.State.SUCCEEDED -> ManualSyncStatus.Done(outputData.getInt(SyncWorker.KEY_NEW_ENTRIES, 0))
         WorkInfo.State.FAILED -> ManualSyncStatus.Failed
+    }
+
+    private fun WorkInfo?.toUpdateStatus(): AppUpdateStatus = when (this?.state) {
+        null, WorkInfo.State.CANCELLED -> AppUpdateStatus.Idle
+        WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING, WorkInfo.State.BLOCKED -> AppUpdateStatus.Running
+        WorkInfo.State.SUCCEEDED -> {
+            val version = outputData.getString(AppUpdateWorker.KEY_VERSION)
+            val url = outputData.getString(AppUpdateWorker.KEY_URL)
+            if (version != null && url != null) AppUpdateStatus.Available(AppUpdate(version, url)) else AppUpdateStatus.UpToDate
+        }
+        WorkInfo.State.FAILED -> AppUpdateStatus.Failed
     }
 }

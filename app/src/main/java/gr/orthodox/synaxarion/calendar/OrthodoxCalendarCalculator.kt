@@ -46,9 +46,11 @@ object OrthodoxCalendarCalculator {
         is FeastRule.Fixed -> fixedDate(year, rule.month, rule.day)
 
         is FeastRule.FixedWithTransfer -> {
+            // Moves when the fixed date falls before its transfer day (decision 67): St George
+            // (Pascha + 1) when on or before Pascha, St Mark (Pascha + 2) also on Bright Monday.
             val date = fixedDate(year, rule.month, rule.day)
-            val pascha = pascha(year)
-            if (date != null && !date.isAfter(pascha)) pascha.plusDays(rule.moveToPaschaOffset.toLong()) else date
+            val transfer = pascha(year).plusDays(rule.moveToPaschaOffset.toLong())
+            if (date != null && date.isBefore(transfer)) transfer else date
         }
 
         is FeastRule.Movable -> pascha(year).plusDays(rule.paschaOffset.toLong())

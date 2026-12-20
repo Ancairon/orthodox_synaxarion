@@ -1,5 +1,7 @@
 package gr.orthodox.synaxarion.ui.search
 
+import gr.orthodox.synaxarion.ui.components.frameColor
+import gr.orthodox.synaxarion.ui.components.InnerScreen
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -56,7 +58,7 @@ fun SearchScreen(
 
     LaunchedEffect(Unit) { if (state.query.isEmpty()) focusRequester.requestFocus() }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = frameColor()) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             TextField(
                 value = state.query,
@@ -85,6 +87,9 @@ fun SearchScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
+            // The search field sits in the frame; results scroll in the inner screen (decision 72).
+            InnerScreen(Modifier.weight(1f).fillMaxWidth().padding(bottom = bottomInset)) {
+            Column(Modifier.fillMaxSize()) {
             val message = when {
                 state.query.isBlank() -> stringResource(R.string.search_prompt)
                 state.searched && state.results.isEmpty() -> stringResource(R.string.search_no_results)
@@ -102,7 +107,7 @@ fun SearchScreen(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = bottomInset),
+                contentPadding = PaddingValues(vertical = 8.dp),
             ) {
                 items(state.results, key = { it.entry.entryId }) { result ->
                     SearchResultItem(result) {
@@ -110,6 +115,8 @@ fun SearchScreen(
                         onOpenEntry(result.entry.entryId)
                     }
                 }
+            }
+            }
             }
         }
     }

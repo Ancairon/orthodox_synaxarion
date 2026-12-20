@@ -33,6 +33,10 @@
             android:name=".ui.reader.ReaderActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ui.places.MapActivity"
+            android:exported="false" />
+
         <receiver
             android:name=".notification.DailyNotificationReceiver"
             android:exported="false" />

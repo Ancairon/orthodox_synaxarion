@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-only places editor (docs/DESIGN.md, decisions 34–37, 43). -->
+<resources>
+    <string name="editor_settings_header">Επεξεργασία χαρτών</string>
+    <string name="editor_token">Διακριτικό GitHub</string>
+    <string name="editor_token_set">Έχει οριστεί · %1$s</string>
+    <string name="editor_token_missing">Δεν έχει οριστεί · %1$s</string>
+    <string name="editor_token_hint">Fine-grained token: Contents και Pull requests (ανάγνωση/εγγραφή) μόνο σε αυτό το αποθετήριο.</string>
+    <string name="editor_token_save">Αποθήκευση</string>
+    <string name="editor_token_clear">Διαγραφή</string>
+    <string name="editor_save">Αποθήκευση</string>
+    <string name="editor_send">Αποστολή</string>
+    <string name="editor_search_hint">Αναζήτηση τόπου</string>
+    <string name="editor_search">Αναζήτηση</string>
+    <string name="editor_long_press">Παρατεταμένο πάτημα στον χάρτη για νέο σημείο.</string>
+    <string name="editor_no_points">Δεν υπάρχουν σημεία ακόμη.</string>
+    <string name="editor_point">Σημείο</string>
+    <string name="editor_point_new">Νέο σημείο</string>
+    <string name="editor_point_date">Χρονολογία</string>
+    <string name="editor_point_date_hint">π.χ. 304</string>
+    <string name="editor_point_name">Όνομα τόπου</string>
+    <string name="editor_point_note">Σημείωση (προαιρετική)</string>
+    <string name="editor_point_type">Είδος</string>
+    <string name="editor_death">Τέλος του βίου</string>
+    <string name="editor_end">Τέλος</string>
+    <string name="editor_delete">Διαγραφή</string>
+    <string name="editor_move_up">Μετακίνηση πάνω</string>
+    <string name="editor_move_down">Μετακίνηση κάτω</string>
+    <string name="editor_discard_title">Απόρριψη αλλαγών;</string>
+    <string name="editor_discard">Απόρριψη</string>
+    <string name="editor_keep">Συνέχεια</string>
+    <plurals name="editor_pending">
+        <item quantity="one">%1$d μη απεσταλμένη αλλαγή (πρόχειρο στη συσκευή)</item>
+        <item quantity="other">%1$d μη απεσταλμένες αλλαγές (πρόχειρα στη συσκευή)</item>
+    </plurals>
+    <string name="editor_pr_open">Ανοιχτό PR</string>
+    <string name="editor_status_saved">Αποθηκεύτηκε στη συσκευή.</string>
+    <string name="editor_status_sent">Στάλθηκε στο PR.</string>
+    <string name="editor_status_no_token">Αποθηκεύτηκε στη συσκευή. Ορίστε διακριτικό GitHub στις Ρυθμίσεις για αποστολή.</string>
+    <string name="editor_status_failed">Αποθηκεύτηκε στη συσκευή. Η αποστολή απέτυχε: %1$s</string>
+    <string name="editor_status_nothing">Δεν υπάρχουν αλλαγές για αποστολή.</string>
+    <string name="editor_search_failed">Η αναζήτηση απέτυχε.</string>
+    <string name="editor_search_empty">Δεν βρέθηκαν τόποι.</string>
+    <string name="editor_search_close">Κλείσιμο αποτελεσμάτων</string>
+    <string name="editor_search_selection">Αναζήτηση τόπου</string>
+    <string name="editor_tab_text">Κείμενο</string>
+    <string name="editor_tab_points">Σημεία (%1$d)</string>
+    <string name="editor_text_missing">Το κείμενο του αγίου δεν είναι διαθέσιμο στη συσκευή.</string>
+</resources>

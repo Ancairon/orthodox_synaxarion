@@ -6,6 +6,7 @@ import android.content.Intent
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
 import gr.orthodox.synaxarion.data.SynaxarionRepository
+import gr.orthodox.synaxarion.data.namedays.NamedaysRepository
 import gr.orthodox.synaxarion.data.prefs.SettingsRepository
 import gr.orthodox.synaxarion.data.remote.RemoteContentSource
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +25,7 @@ class DailyNotificationReceiver : BroadcastReceiver() {
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var scheduler: DailyNotificationScheduler
     @Inject lateinit var remoteContent: RemoteContentSource
+    @Inject lateinit var namedays: NamedaysRepository
 
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -42,6 +44,8 @@ class DailyNotificationReceiver : BroadcastReceiver() {
                     Log.w("DailyNotification", "Could not fetch today", e)
                 }
                 NotificationHelper.showDaily(context, today, repository.getDay(today))
+                // Same time and switch as the daily notification (decision 69).
+                NotificationHelper.showNamedays(context, namedays.forDate(today))
             } finally {
                 pending.finish()
             }

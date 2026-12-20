@@ -10,3 +10,7 @@
 .cxx/
 .kotlin/
 /.tmp/
+
+# Release signing keys stay out of the repo (decision 76).
+*.jks
+*.keystore

@@ -76,4 +76,65 @@
 
     <string name="settings_exact_time">Ακριβής ώρα</string>
     <string name="settings_exact_time_off">Η ειδοποίηση μπορεί να καθυστερήσει έως μία ώρα. Πατήστε για να επιτρέψετε την ακριβή ώρα.</string>
+
+    <!-- Saint places map (docs/DESIGN.md, decisions 31–47) -->
+    <string name="map_attribution" translatable="false">© OpenStreetMap · © OpenMapTiles</string>
+    <string name="map_chip">Χάρτης</string>
+    <string name="map_show">Εμφάνιση χάρτη</string>
+    <string name="map_hide">Απόκρυψη χάρτη</string>
+    <string name="map_expand">Πλήρης οθόνη</string>
+    <string name="legend_hide">Απόκρυψη υπομνήματος</string>
+    <string name="legend_show">Εμφάνιση υπομνήματος</string>
+    <string name="map_title">Χάρτης αγίων</string>
+    <string name="map_show_all">Εμφάνιση όλων</string>
+    <string name="map_saints_title">Άγιοι στον χάρτη</string>
+    <string name="map_saints_search">Αναζήτηση αγίου</string>
+    <string name="map_saints_here">Άγιοι σε αυτό το σημείο</string>
+    <string name="map_none_for_day">Δεν υπάρχουν ακόμη τοποθεσίες για τους αγίους της ημέρας.</string>
+    <string name="map_none_for_filter">Δεν υπάρχουν τοποθεσίες για αυτή την επιλογή.</string>
+    <plurals name="map_without_places">
+        <item quantity="one">%1$d άγιος της ημέρας χωρίς τοποθεσίες</item>
+        <item quantity="other">%1$d άγιοι της ημέρας χωρίς τοποθεσίες</item>
+    </plurals>
+    <string name="legend_start">Αφετηρία</string>
+    <string name="legend_visited">Πέρασμα</string>
+    <string name="legend_peace">Εκοιμήθη εν ειρήνη</string>
+    <string name="legend_martyrdom">Μαρτύριο</string>
+    <string name="legend_unknown">Άγνωστο τέλος</string>
+    <string name="legend_relics">Λείψανα</string>
+    <string name="filter_today">Σήμερα</string>
+    <string name="filter_date">Ημερομηνία</string>
+    <string name="filter_range">Εύρος</string>
+    <string name="filter_all">Όλοι</string>
+    <string name="open_entry">Άνοιγμα</string>
+    <string name="edit_places">Επεξεργασία χάρτη</string>
+    <plurals name="reading_time">
+        <item quantity="one">%1$d λεπτό ανάγνωσης</item>
+        <item quantity="other">%1$d λεπτά ανάγνωσης</item>
+    </plurals>
+    <string name="show_places">Τοποθεσίες</string>
+    <string name="namedays_prefix">Γιορτάζουν: %1$s</string>
+    <string name="namedays_title">Ονομαστικές εορτές</string>
+    <string name="namedays_all_saints">Αγίων Πάντων · όσοι δεν έχουν δική τους γιορτή</string>
+    <string name="namedays_channel_name">Ονομαστικές εορτές</string>
+    <string name="namedays_channel_description">Ποιοι γιορτάζουν σήμερα</string>
+    <string name="namedays_notification_title">Γιορτάζουν σήμερα</string>
+    <plurals name="shared_place_saints">
+        <item quantity="one">%1$d άγιος</item>
+        <item quantity="other">%1$d άγιοι</item>
+    </plurals>
+    <string name="settings_app_updates">Ενημερώσεις εφαρμογής</string>
+    <string name="settings_app_update_weekly">Εβδομαδιαίος έλεγχος</string>
+    <string name="settings_app_update_weekly_desc">Ειδοποίηση όταν κυκλοφορεί νέα έκδοση στο GitHub</string>
+    <string name="settings_app_version">Έκδοση εφαρμογής</string>
+    <string name="settings_app_update_check">Έλεγχος για νέα έκδοση</string>
+    <string name="app_update_installed">Εγκατεστημένη έκδοση %1$s</string>
+    <string name="app_update_latest">Έχετε την τελευταία έκδοση (%1$s).</string>
+    <string name="app_update_available">Νέα έκδοση %1$s (έχετε την %2$s).</string>
+    <string name="app_update_failed">Ο έλεγχος απέτυχε. Δοκιμάστε ξανά αργότερα.</string>
+    <string name="app_update_open">Λήψη</string>
+    <string name="app_update_channel_name">Ενημερώσεις εφαρμογής</string>
+    <string name="app_update_channel_description">Νέες εκδόσεις της εφαρμογής στο GitHub</string>
+    <string name="app_update_notification_title">Νέα έκδοση %1$s</string>
+    <string name="app_update_notification_text">Πατήστε για λήψη από το GitHub.</string>
 </resources>

@@ -1,5 +1,10 @@
 package gr.orthodox.synaxarion.ui.reader
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import gr.orthodox.synaxarion.ui.components.frameColor
+import gr.orthodox.synaxarion.ui.components.InnerScreen
 import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
@@ -15,9 +20,23 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.res.painterResource
+import gr.orthodox.synaxarion.ui.places.MapActivity
+import gr.orthodox.synaxarion.ui.places.PlacesMapCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -56,6 +75,8 @@ import gr.orthodox.synaxarion.ui.components.SaintAvatar
 @Composable
 fun ReaderScreen(
     onBack: () -> Unit,
+    /** Debug builds only (decision 35). */
+    onEditPlaces: (() -> Unit)?,
     viewModel: ReaderViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,12 +86,13 @@ fun ReaderScreen(
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = frameColor(),
         topBar = {
             TopAppBar(
                 scrollBehavior = scrollBehavior,
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                    containerColor = frameColor(),
+                    scrolledContainerColor = frameColor(),
                 ),
                 title = {},
                 navigationIcon = {
@@ -79,6 +101,18 @@ fun ReaderScreen(
                     }
                 },
                 actions = {
+                    if (state.hasPlaces) {
+                        IconButton(onClick = viewModel::toggleMap) {
+                            Icon(
+                                painterResource(R.drawable.ic_map),
+                                stringResource(if (state.mapVisible) R.string.map_hide else R.string.map_show),
+                                tint = if (state.mapVisible) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                            )
+                        }
+                    }
+                    onEditPlaces?.let { edit ->
+                        IconButton(onClick = edit) { Icon(Icons.Filled.Edit, stringResource(R.string.edit_places)) }
+                    }
                     TextButton(onClick = { showFontControls = !showFontControls }) {
                         Text(
                             text = stringResource(R.string.font_size_short),
@@ -95,10 +129,12 @@ fun ReaderScreen(
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
+        Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
             AnimatedVisibility(visible = showFontControls) {
                 FontScaleControl(fontScale = state.fontScale, onChange = viewModel::setFontScale)
             }
+            // The text sits in the rounded inner screen, above the navigation bar (decision 72).
+            InnerScreen(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars)) {
             when {
                 state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
@@ -106,14 +142,23 @@ fun ReaderScreen(
                 state.entry == null -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(R.string.reader_not_found), style = MaterialTheme.typography.bodyLarge)
                 }
-                else -> ReaderContent(state, state.entry!!)
+                else -> ReaderContent(
+                    state = state,
+                    entry = state.entry!!,
+                    onExpandMap = { context.startActivity(MapActivity.saintIntent(context, state.entry!!.entryId)) },
+                )
+            }
             }
         }
     }
 }
 
 @Composable
-private fun ReaderContent(state: ReaderUiState, entry: SynaxarionEntity) {
+private fun ReaderContent(
+    state: ReaderUiState,
+    entry: SynaxarionEntity,
+    onExpandMap: () -> Unit,
+) {
     val bodyStyle = MaterialTheme.typography.bodyLarge.let {
         it.copy(
             fontFamily = FontFamily.Serif,
@@ -121,7 +166,28 @@ private fun ReaderContent(state: ReaderUiState, entry: SynaxarionEntity) {
             lineHeight = it.lineHeight * state.fontScale * 1.15f,
         )
     }
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+    val scrollState = rememberScrollState()
+    // Stock scrolling shows no stretch when the text fits; drive the effect by hand then (decision 65).
+    val fits = scrollState.maxValue == 0
+    val overscroll = rememberOverscrollEffect()
+    val dragState = rememberDraggableState { delta ->
+        overscroll?.applyToScroll(Offset(0f, delta), NestedScrollSource.UserInput) { Offset.Zero }
+    }
+    val shortTextStretch = if (fits) {
+        Modifier
+            .overscroll(overscroll)
+            .draggable(
+                dragState,
+                Orientation.Vertical,
+                onDragStopped = { velocity -> overscroll?.applyToFling(Velocity(0f, velocity)) { Velocity.Zero } },
+            )
+    } else {
+        Modifier
+    }
+    Box(
+        Modifier.fillMaxSize().then(shortTextStretch).verticalScroll(scrollState, enabled = !fits),
+        contentAlignment = Alignment.TopCenter,
+    ) {
         Column(
             modifier = Modifier
                 .widthIn(max = 680.dp)
@@ -138,6 +204,21 @@ private fun ReaderContent(state: ReaderUiState, entry: SynaxarionEntity) {
                 fontFamily = FontFamily.Serif,
                 color = MaterialTheme.colorScheme.primary,
             )
+            state.readMinutes?.let { minutes ->
+                Text(
+                    text = pluralStringResource(R.plurals.reading_time, minutes, minutes),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val places = state.places
+            if (state.mapVisible && places != null && state.hasPlaces) {
+                PlacesMapCard(
+                    saints = listOf(places),
+                    onExpand = onExpandMap,
+                    showSaintKey = false,
+                )
+            }
 
             if (entry.body.isBlank() && entry.summary.isBlank()) {
                 when (state.text) {
@@ -184,7 +265,7 @@ private fun FontScaleControl(fontScale: Float, onChange: (Float) -> Unit) {
         steps = 9,
         trackRange = ReaderViewModel.MIN_SCALE..ReaderViewModel.MAX_SCALE,
     )
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(color = frameColor()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

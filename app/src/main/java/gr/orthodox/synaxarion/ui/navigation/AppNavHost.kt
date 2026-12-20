@@ -1,12 +1,11 @@
 package gr.orthodox.synaxarion.ui.navigation
 
+import gr.orthodox.synaxarion.ui.components.frameColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
@@ -26,8 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,7 +60,8 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 
     // The themed background behind the NavHost keeps transitions from revealing the window
     // background, which follows the system theme rather than the app theme.
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // The frame colour behind the NavHost: each tab draws its rounded inner screen on top (decision 72).
+    Box(Modifier.fillMaxSize().background(frameColor())) {
         // Stock navigation transitions, including the stock predictive back animation.
         NavHost(navController = navController, startDestination = HomeRoute) {
             composable<HomeRoute> { HomeScreen(onOpenEntry = openEntry, bottomInset = bottomInset) }
@@ -84,21 +82,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
 private fun BottomBar(navController: NavHostController, modifier: Modifier = Modifier) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
-    // No container band: content scrolls behind the bar. A fade starting above the bar keeps the
-    // icons and labels readable while text underneath stays faintly visible.
-    val background = MaterialTheme.colorScheme.background
+    // A solid band in the frame colour; content stays inside the inner screen above it (decision 72).
     Column(modifier.fillMaxWidth()) {
-        Spacer(
-            Modifier
-                .fillMaxWidth()
-                .height(32.dp)
-                .background(Brush.verticalGradient(listOf(background.copy(alpha = 0f), background.copy(alpha = 0.85f)))),
-        )
-        NavigationBar(
-            modifier = Modifier.background(Brush.verticalGradient(listOf(background.copy(alpha = 0.85f), background))),
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp,
-        ) {
+        NavigationBar(containerColor = frameColor(), tonalElevation = 0.dp) {
             topLevelDestinations.forEach { item ->
                 NavigationBarItem(
                     selected = destination?.hasRoute(item.routeClass) == true,

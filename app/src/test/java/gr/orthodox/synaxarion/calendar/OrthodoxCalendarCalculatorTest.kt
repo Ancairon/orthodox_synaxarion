@@ -64,6 +64,21 @@ class OrthodoxCalendarCalculatorTest {
         assertEquals(LocalDate.of(2026, 4, 23), calc.dateInYear(george, 2026))
         // 2028: Pascha April 16 -> stays on April 23.
         assertEquals(LocalDate.of(2028, 4, 23), calc.dateInYear(george, 2028))
+        // 2006: Pascha is April 23 itself -> Bright Monday April 24.
+        assertEquals(LocalDate.of(2006, 4, 24), calc.dateInYear(george, 2006))
+    }
+
+    @Test
+    fun `st mark moves to bright tuesday when it falls before it`() {
+        val mark = FeastRule.FixedWithTransfer(4, 25, 2)
+        // 2022: Pascha April 24, so April 25 is Bright Monday (St George's) -> Bright Tuesday April 26.
+        assertEquals(LocalDate.of(2022, 4, 26), calc.dateInYear(mark, 2022))
+        // 2024: Pascha May 5 -> Bright Tuesday May 7.
+        assertEquals(LocalDate.of(2024, 5, 7), calc.dateInYear(mark, 2024))
+        // 2006: Pascha April 23, so April 25 is already Bright Tuesday.
+        assertEquals(LocalDate.of(2006, 4, 25), calc.dateInYear(mark, 2006))
+        // 2026: Pascha April 12 -> stays.
+        assertEquals(LocalDate.of(2026, 4, 25), calc.dateInYear(mark, 2026))
     }
 
     @Test

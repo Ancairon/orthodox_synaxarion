@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Debug builds only: allow plain HTTP to local test servers (MockWebServer, emulator host). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:networkSecurityConfig="@xml/network_security_config" />
+    <application android:networkSecurityConfig="@xml/network_security_config">
+        <!-- Places editor (docs/DESIGN.md, decision 34). -->
+        <activity
+            android:name=".ui.places.editor.PlacesEditorActivity"
+            android:exported="false" />
+    </application>
 </manifest>

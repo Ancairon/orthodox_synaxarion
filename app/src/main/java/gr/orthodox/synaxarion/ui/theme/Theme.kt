@@ -6,6 +6,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import gr.orthodox.synaxarion.data.prefs.ThemeMode
 
@@ -34,5 +37,17 @@ fun SynaxarionTheme(
     }
     val colorScheme = if (themeMode == ThemeMode.OLED) base.toOled() else base
 
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    // OLED keeps the frame as black as the background, so it never stands out. In light mode the
+    // cards are close to surfaceContainer, so a dimmer frame keeps the inner screen's edge visible (decision 72).
+    val frame = when {
+        themeMode == ThemeMode.OLED -> colorScheme.background
+        dark -> colorScheme.surfaceContainer
+        else -> colorScheme.surfaceDim
+    }
+    MaterialTheme(colorScheme = colorScheme) {
+        CompositionLocalProvider(LocalFrameColor provides frame, content = content)
+    }
 }
+
+/** Colour of the bars that frame each screen's content (decision 72). */
+val LocalFrameColor = staticCompositionLocalOf { Color.Unspecified }
