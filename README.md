@@ -43,9 +43,11 @@ editor, which sends place edits to this repository as pull requests.
 
 ## Releasing
 
-Push a tag `vX.Y.Z`. The [Release workflow](.github/workflows/release.yml) builds the APK with
-version `X.Y.Z`, signs it with the keystore in the repository secrets, and publishes it as
-that tag's release.
+One click: **Actions → Release → Run workflow**, pick `patch`, `minor` or `major`, and run.
+The [Release workflow](.github/workflows/release.yml) increases the latest version, builds and
+signs the APK with the keystore in the repository secrets, and publishes it with its tag.
+
+Pushing a tag `vX.Y.Z` yourself does the same with that exact version.
 
 ## Design
 

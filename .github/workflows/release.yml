@@ -1,19 +1,57 @@
-# Builds, signs and publishes the app when a version tag is pushed (docs/DESIGN.md, decision 76).
+# Builds, signs and publishes the app (docs/DESIGN.md, decision 76).
+# One click: Actions → Release → Run workflow, pick which part of the version to increase.
+# Or push a tag vX.Y.Z yourself. A tag created inside a workflow does not start other
+# workflows, so this one does the whole release in both cases.
 # Repository secrets: KEYSTORE_BASE64 (base64 of the .jks), KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
 name: Release
 
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version part to increase from the latest release"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
 
 permissions:
   contents: write
+
+# Two quick clicks must not race for the same version number.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            major=${major:-0}; minor=${minor:-0}; patch=${patch:-0}
+            case "$BUMP" in
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              *) patch=$((patch + 1)) ;;
+            esac
+            version="$major.$minor.$patch"
+          fi
+          echo "Releasing $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
         with:
@@ -31,12 +69,14 @@ jobs:
           SYNAXARION_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           SYNAXARION_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           SYNAXARION_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PappVersionName="${GITHUB_REF_NAME#v}"
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./gradlew :app:testDebugUnitTest :app:assembleRelease -PappVersionName="$VERSION"
 
+      # Creates the tag too when started by the button; an existing tag is used as is.
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version="${GITHUB_REF_NAME#v}"
-          cp app/build/outputs/apk/release/app-release.apk "synaxarion-$version.apk"
-          gh release create "$GITHUB_REF_NAME" "synaxarion-$version.apk" --title "$version" --generate-notes
+          cp app/build/outputs/apk/release/app-release.apk "synaxarion-$VERSION.apk"
+          gh release create "v$VERSION" "synaxarion-$VERSION.apk" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
