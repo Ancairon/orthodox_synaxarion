@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import javax.inject.Inject
 
-/** State of the on-demand remote fetch for the selected day (debug builds with saint.gr). */
+/** State of the on-demand saint.gr fetch for the selected day. */
 enum class RemoteStatus { IDLE, LOADING, FAILED, OTHER_YEAR }
 
 data class HomeUiState(

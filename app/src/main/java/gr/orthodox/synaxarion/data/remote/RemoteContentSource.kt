@@ -3,8 +3,7 @@ package gr.orthodox.synaxarion.data.remote
 import java.time.LocalDate
 
 /**
- * Optional on-demand content source. Release builds bind a no-op implementation; debug builds
- * bind a saint.gr implementation (docs/DESIGN.md, decisions 24–28).
+ * On-demand content source: saint.gr in every build (docs/DESIGN.md, decisions 24–28, 79).
  */
 interface RemoteContentSource {
 

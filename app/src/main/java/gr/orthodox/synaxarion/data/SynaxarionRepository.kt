@@ -62,8 +62,12 @@ class SynaxarionRepository @Inject constructor(
      * as remote sync, so a newer seed never overwrites newer synced revisions.
      */
     suspend fun ensureSeeded() = seedMutex.withLock {
-        // Builds with a remote content source show only that content (decision 25).
-        if (!remoteContent.usesSampleData) return@withLock
+        // Builds with a remote content source show only that content (decision 25). Release 1.0.0
+        // seeded samples before it read saint.gr; they would otherwise sit among its saints (decision 79).
+        if (!remoteContent.usesSampleData) {
+            dao.deleteSampleEntries()
+            return@withLock
+        }
         if (settings.currentSyncState().seedVersion >= SEED_VERSION) return@withLock
         val batch = withContext(Dispatchers.IO) {
             context.assets.open(SEED_ASSET).bufferedReader().use { it.readText() }

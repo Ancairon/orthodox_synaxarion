@@ -46,4 +46,5 @@
     <string name="editor_tab_text">Κείμενο</string>
     <string name="editor_tab_points">Σημεία (%1$d)</string>
     <string name="editor_text_missing">Το κείμενο του αγίου δεν είναι διαθέσιμο στη συσκευή.</string>
+    <string name="editor_search_credit" translatable="false">Nominatim · © OpenStreetMap contributors (ODbL)</string>
 </resources>

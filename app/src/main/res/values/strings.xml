@@ -78,7 +78,7 @@
     <string name="settings_exact_time_off">Η ειδοποίηση μπορεί να καθυστερήσει έως μία ώρα. Πατήστε για να επιτρέψετε την ακριβή ώρα.</string>
 
     <!-- Saint places map (docs/DESIGN.md, decisions 31–47) -->
-    <string name="map_attribution" translatable="false">© OpenStreetMap · © OpenMapTiles</string>
+    <string name="map_attribution" translatable="false">OpenFreeMap · © OpenMapTiles · © OpenStreetMap</string>
     <string name="map_chip">Χάρτης</string>
     <string name="map_show">Εμφάνιση χάρτη</string>
     <string name="map_hide">Απόκρυψη χάρτη</string>
@@ -140,4 +140,22 @@
     <string name="app_update_notifications">Ειδοποιήσεις</string>
     <string name="app_update_notifications_off">Απενεργοποιημένες: οι νέες εκδόσεις δεν θα εμφανίζονται ως ειδοποίηση.</string>
     <string name="app_update_notifications_enable">Ενεργοποίηση</string>
+    <string name="settings_about">Σχετικά</string>
+    <string name="about_version">Έκδοση %1$s</string>
+    <string name="about_sources">Πηγές και ευχαριστίες. Πατήστε για τη σελίδα κάθε πηγής.</string>
+    <string name="credit_saintgr" translatable="false">saint.gr</string>
+    <string name="credit_saintgr_desc">Κείμενα και εικόνες των αγίων, κατάλογος ημέρας και τυπικό νηστείας</string>
+    <string name="credit_osm">Συντελεστές του OpenStreetMap</string>
+    <string name="credit_osm_desc">Δεδομένα χάρτη, με άδεια ODbL</string>
+    <string name="credit_openfreemap" translatable="false">OpenFreeMap</string>
+    <string name="credit_openfreemap_desc">Φιλοξενία και στυλ των χαρτών</string>
+    <string name="credit_openmaptiles" translatable="false">OpenMapTiles</string>
+    <string name="credit_openmaptiles_desc">Σχήμα δεδομένων των χαρτών</string>
+    <string name="credit_maplibre" translatable="false">MapLibre</string>
+    <string name="credit_maplibre_desc">Βιβλιοθήκη προβολής χαρτών</string>
+    <string name="credit_namedays" translatable="false">Greek-namedays (alexstyl)</string>
+    <string name="credit_namedays_desc">Ονομαστικές εορτές, με διορθώσεις</string>
+    <string name="credit_source">Πηγαίος κώδικας</string>
+    <string name="credit_source_desc">Η εφαρμογή στο GitHub</string>
+    <string name="map_clear_selection">Εμφάνιση όλων των αγίων</string>
 </resources>

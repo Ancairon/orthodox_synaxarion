@@ -17,6 +17,8 @@ import pathlib
 import urllib.request
 
 COMMIT = "255fa1d94460605a4bfd26355e535da85fb92110"
+# Credit kept inside the generated file (decision 80).
+SOURCE = f"alexstyl/Greek-namedays (The Unlicense), https://github.com/alexstyl/Greek-namedays, commit {COMMIT}, with corrections"
 BASE = f"https://raw.githubusercontent.com/alexstyl/Greek-namedays/{COMMIT}/"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "app/src/main/assets/namedays.json"
 ALL_SAINTS = 56
@@ -84,7 +86,7 @@ def main():
             groups.append({"names": names, "paschaOffset": group["toEaster"]})
     groups.extend(ADDED)
     OUT.write_text(
-        json.dumps({"allSaintsPaschaOffset": ALL_SAINTS, "groups": groups}, ensure_ascii=False, separators=(",", ":")) + "\n",
+        json.dumps({"source": SOURCE, "allSaintsPaschaOffset": ALL_SAINTS, "groups": groups}, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
     print(f"{len(groups)} groups -> {OUT}")

@@ -57,6 +57,10 @@ interface SynaxarionDao {
     @Query("SELECT DISTINCT iconUrl FROM synaxaria WHERE iconUrl IS NOT NULL")
     suspend fun iconUrls(): List<String>
 
+    /** Removes sample entries an older release seeded; saint.gr entries keep their prefix (decision 79). */
+    @Query("DELETE FROM synaxaria WHERE entryId NOT LIKE 'saintgr-%'")
+    suspend fun deleteSampleEntries(): Int
+
     @Query("SELECT COUNT(*) FROM synaxaria")
     fun observeCount(): Flow<Int>
 

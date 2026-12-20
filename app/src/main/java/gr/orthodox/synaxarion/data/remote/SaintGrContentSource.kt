@@ -22,7 +22,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Debug builds: fetches saint.gr on demand and caches it in the local database (decisions 24–28).
+ * Fetches saint.gr on demand and caches it in the local database (decisions 24–28, 79).
  * One request at a time, and nothing is fetched twice.
  */
 @Singleton

@@ -395,6 +395,12 @@ private fun SearchResultsContent(search: SearchState, maxResults: Int, onPick: (
                         }
                     }
                 }
+                // Nominatim's usage policy asks for this credit next to its results (decision 80).
+                Text(
+                    stringResource(R.string.editor_search_credit),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

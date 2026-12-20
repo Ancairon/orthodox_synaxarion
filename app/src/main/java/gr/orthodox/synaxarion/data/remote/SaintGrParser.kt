@@ -7,7 +7,7 @@ data class SaintGrListing(val id: Int, val name: String, val iconUrl: String?)
 data class SaintGrPage(val summary: String, val body: String, val paschaOffset: Int?)
 
 /**
- * Parses saint.gr's HTML (debug builds only). The markup is regular and server-rendered, so
+ * Parses saint.gr's HTML. The markup is regular and server-rendered, so
  * targeted regular expressions are enough; there is no HTML library dependency.
  */
 object SaintGrParser {

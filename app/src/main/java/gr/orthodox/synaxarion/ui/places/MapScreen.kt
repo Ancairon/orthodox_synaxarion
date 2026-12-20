@@ -1,5 +1,9 @@
 package gr.orthodox.synaxarion.ui.places
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.InputChipDefaults
+import androidx.compose.material3.InputChip
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,6 +92,8 @@ fun MapScreen(
     val legendVisible by legend.visible.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The picked saint stays highlighted after its sheet closes, so the map can be explored (decision 75).
+    var highlightId by rememberSaveable { mutableStateOf<String?>(null) }
     var canOpenSelected by remember { mutableStateOf(false) }
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var showRangePicker by rememberSaveable { mutableStateOf(false) }
@@ -98,8 +104,13 @@ fun MapScreen(
     val selectSaint: (String) -> Unit = { id ->
         scope.launch {
             canOpenSelected = viewModel.existsLocally(id)
+            highlightId = id
             selectedId = id
         }
+    }
+    // A new filter may drop the highlighted saint; nothing to highlight then.
+    LaunchedEffect(state.saints) {
+        if (!state.loading && state.saints.none { it.id == highlightId }) highlightId = null
     }
     // A new filter means a new set of saints: fit them, whatever place was flown to.
     fun refilter(apply: () -> Unit) {
@@ -150,7 +161,7 @@ fun MapScreen(
                     focus = mapFocus,
                     fitKey = if (holdFocus) null else state.saints,
                     fitAllKey = fitAllRequests.takeIf { it > 0 },
-                    selectedId = selectedId,
+                    selectedId = highlightId,
                     onSaintClick = selectSaint,
                 )
                 if (state.saints.isNotEmpty()) {
@@ -168,6 +179,18 @@ fun MapScreen(
                             }
                         }
                     }
+                }
+                state.saints.firstOrNull { it.id == highlightId }?.let { saint ->
+                    HighlightChip(
+                        title = saint.title,
+                        onOpen = { selectSaint(saint.id) },
+                        onClear = {
+                            highlightId = null
+                            selectedId = null
+                        },
+                        // Clear of the button column on the left.
+                        modifier = Modifier.align(Alignment.TopCenter).padding(start = 64.dp, end = 8.dp, top = 8.dp),
+                    )
                 }
                 if (!state.loading && state.saints.isEmpty()) {
                     Surface(
@@ -247,6 +270,23 @@ fun MapScreen(
             },
         )
     }
+}
+
+/** The highlighted saint: tap to reopen its sheet, × to show every saint alike again (decision 75). */
+@Composable
+private fun HighlightChip(title: String, onOpen: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
+    InputChip(
+        selected = true,
+        onClick = onOpen,
+        label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        trailingIcon = {
+            IconButton(onClick = onClear, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Filled.Close, stringResource(R.string.map_clear_selection), Modifier.size(18.dp))
+            }
+        },
+        colors = InputChipDefaults.inputChipColors(selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = modifier,
+    )
 }
 
 @Composable

@@ -224,6 +224,8 @@ fun SettingsScreen(
                 AppUpdateStatusRow(state.appUpdate, onCheck = viewModel::checkForAppUpdate)
             }
             viewModel.editorHooks.SettingsSection()
+            SectionHeader(stringResource(R.string.settings_about))
+            AboutSection()
             Spacer(Modifier.height(24.dp))
         }
         }
@@ -358,6 +360,35 @@ private fun DatabaseStatus(state: SettingsUiState, onCheck: () -> Unit) {
         message?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+    }
+}
+
+/** Who the app's content and maps come from (decision 80), and its source code. */
+private class Credit(val title: Int, val description: Int, val url: String)
+
+private val credits = listOf(
+    Credit(R.string.credit_saintgr, R.string.credit_saintgr_desc, "https://www.saint.gr"),
+    Credit(R.string.credit_osm, R.string.credit_osm_desc, "https://www.openstreetmap.org/copyright"),
+    Credit(R.string.credit_openfreemap, R.string.credit_openfreemap_desc, "https://openfreemap.org"),
+    Credit(R.string.credit_openmaptiles, R.string.credit_openmaptiles_desc, "https://openmaptiles.org"),
+    Credit(R.string.credit_maplibre, R.string.credit_maplibre_desc, "https://maplibre.org"),
+    Credit(R.string.credit_namedays, R.string.credit_namedays_desc, "https://github.com/alexstyl/Greek-namedays"),
+    Credit(R.string.credit_source, R.string.credit_source_desc, "https://github.com/" + BuildConfig.UPDATE_REPO),
+)
+
+@Composable
+private fun AboutSection() {
+    val context = LocalContext.current
+    ListItem(
+        colors = transparentListItem(),
+        supportingContent = { Text(stringResource(R.string.about_sources)) },
+    ) { Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME)) }
+    credits.forEach { credit ->
+        ListItem(
+            onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(credit.url))) },
+            colors = transparentListItem(),
+            supportingContent = { Text(stringResource(credit.description)) },
+        ) { Text(stringResource(credit.title)) }
     }
 }
 
