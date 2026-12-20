@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- MapLibre declares these for its position display, which the app never shows (decision 81). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
     <!-- User-granted; without it the daily alarm falls back to inexact (decision 14). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 

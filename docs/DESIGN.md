@@ -87,6 +87,7 @@ Greek Orthodox Synaxaria offline, following the New Calendar (Church of Greece).
 | 78 | Notification permission | On Android 13+ the app asks once, on first launch, for permission to post notifications (daily synaxarion, namedays, app updates). If it was refused, Ρυθμίσεις → Ενημερώσεις εφαρμογής shows a button that asks again or, when Android no longer allows asking, opens the system settings. |
 | 79 | saint.gr in every build | Release builds read saint.gr on demand exactly like debug builds (decisions 24, 27, 28), so the public app has the real content; credited everywhere (decision 80). Sample entries seeded by release 1.0.0 are deleted on start (saint.gr entry ids all start with `saintgr-`). The places editor stays debug-only (decision 34). |
 | 80 | Credits | Ρυθμίσεις → Σχετικά lists each source with a link: saint.gr (texts, icons, day lists, fasting typikon), OpenStreetMap contributors (ODbL), OpenFreeMap, OpenMapTiles, MapLibre, alexstyl/Greek-namedays, and the app's source code. Every map shows "OpenFreeMap · © OpenMapTiles · © OpenStreetMap"; the Reader shows "Πηγή: saint.gr" per saint; the editor's place search credits Nominatim / OpenStreetMap; `namedays.json` carries its source; the README lists all of them. |
+| 81 | No location permission | The app never uses location. MapLibre's manifest declares `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` for its optional position display, so the app manifest removes both at merge time. Showing the user's position on a map would need them back. |
 
 ## Calendar engine
 
