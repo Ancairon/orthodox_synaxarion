@@ -40,6 +40,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -220,8 +224,12 @@ fun PlacesEditorScreen(
         Column(Modifier.fillMaxSize()) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Fixed map on top, so places read below can be marked without scrolling (decision 53).
-            // A share of the whole screen, not of the space left, so search results never shrink it.
-            Box(Modifier.fillMaxWidth().fillMaxHeight(0.3f)) {
+            // The point form opens beside it, no taller than the map, so the text keeps the room
+            // above the keyboard (decision 58).
+            BoxWithConstraints(Modifier.fillMaxWidth().fillMaxHeight(0.3f)) {
+            val formWidth = maxWidth / 2
+            Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
                 SaintsMap(
                     saints = listOf(saint),
                     modifier = Modifier.fillMaxSize(),
@@ -235,6 +243,34 @@ fun PlacesEditorScreen(
                     showDates = legendVisible,
                 )
                 LegendToggleButton(legendVisible, legend::toggle, Modifier.align(Alignment.TopStart).padding(8.dp))
+            }
+            AnimatedVisibility(
+                visible = form != null,
+                enter = expandHorizontally() + fadeIn(),
+                exit = shrinkHorizontally() + fadeOut(),
+            ) {
+                // Keeps showing the closing form during the exit animation.
+                var shown by remember { mutableStateOf(form) }
+                form?.let { shown = it }
+                shown?.let { current ->
+                    PointFormPanel(
+                        form = current,
+                        modifier = Modifier.width(formWidth).fillMaxHeight(),
+                        onCancel = { form = null },
+                        onDelete = {
+                            current.index?.let(viewModel::removePoint)
+                            form = null
+                        },
+                        onConfirm = {
+                            val point = current.toPoint()
+                            if (current.index == null) viewModel.addPoint(point) else viewModel.updatePoint(current.index, point)
+                            keyboard?.hide()
+                            form = null
+                        },
+                    )
+                }
+            }
+            }
             }
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp),
@@ -266,33 +302,6 @@ fun PlacesEditorScreen(
                     viewModel.clearSearch()
                     keyboard?.hide()
                     placeAt(place.name, place.lat, place.lon, fly = true)
-                }
-            }
-            // Up to 4/5 of the space left (scrolling inside if more), so the tabs below stay in view.
-            AnimatedVisibility(
-                visible = form != null,
-                modifier = Modifier.weight(4f, fill = false),
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                // Keeps showing the closing form during the exit animation.
-                var shown by remember { mutableStateOf(form) }
-                form?.let { shown = it }
-                shown?.let { current ->
-                    PointFormPanel(
-                        form = current,
-                        onCancel = { form = null },
-                        onDelete = {
-                            current.index?.let(viewModel::removePoint)
-                            form = null
-                        },
-                        onConfirm = {
-                            val point = current.toPoint()
-                            if (current.index == null) viewModel.addPoint(point) else viewModel.updatePoint(current.index, point)
-                            keyboard?.hide()
-                            form = null
-                        },
-                    )
                 }
             }
             PrimaryTabRow(selectedTabIndex = tab) {
@@ -505,20 +514,20 @@ private fun PointRow(
 private fun coordinates(point: PlacePoint) = String.format(Locale.ROOT, "%.4f, %.4f", point.lat, point.lon)
 
 @Composable
-private fun PointFormPanel(form: PointForm, onCancel: () -> Unit, onDelete: () -> Unit, onConfirm: () -> Unit) {
+private fun PointFormPanel(form: PointForm, modifier: Modifier, onCancel: () -> Unit, onDelete: () -> Unit, onConfirm: () -> Unit) {
+    // Half the screen wide (decision 58): every row is laid out for a narrow column.
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Column {
                 Text(
                     stringResource(if (form.index == null) R.string.editor_point_new else R.string.editor_point),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     String.format(Locale.ROOT, "%.4f, %.4f", form.lat, form.lon),
@@ -526,32 +535,31 @@ private fun PointFormPanel(form: PointForm, onCancel: () -> Unit, onDelete: () -
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            // Side by side, so the date costs no extra height above the keyboard.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    form.name,
-                    { form.name = it },
-                    modifier = Modifier.weight(2f),
-                    label = { Text(stringResource(R.string.editor_point_name)) },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    form.date,
-                    { form.date = it },
-                    modifier = Modifier.weight(1f),
-                    label = { Text(stringResource(R.string.editor_point_date)) },
-                    placeholder = { Text(stringResource(R.string.editor_point_date_hint)) },
-                    singleLine = true,
-                )
-            }
+            OutlinedTextField(
+                form.name,
+                { form.name = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.editor_point_name)) },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                form.date,
+                { form.date = it },
+                modifier = Modifier.fillMaxWidth(),
+                // A wrapped label would make the field taller.
+                label = { Text(stringResource(R.string.editor_point_date), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = { Text(stringResource(R.string.editor_point_date_hint)) },
+                singleLine = true,
+            )
             OutlinedTextField(
                 form.note,
                 { form.note = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.editor_point_note)) },
+                label = { Text(stringResource(R.string.editor_point_note), maxLines = 1, overflow = TextOverflow.Ellipsis) },
             )
             Choice(
                 options = PointType.entries,
+                columns = 2,
                 selected = form.type,
                 onSelect = { form.type = it },
                 label = {
@@ -568,7 +576,7 @@ private fun PointFormPanel(form: PointForm, onCancel: () -> Unit, onDelete: () -
             AnimatedVisibility(form.type == PointType.END, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.editor_death), style = MaterialTheme.typography.labelLarge)
-                    Choice(options = DeathManner.entries, selected = form.death, onSelect = { form.death = it }, label = { deathLabel(it) })
+                    Choice(options = DeathManner.entries, columns = 1, selected = form.death, onSelect = { form.death = it }, label = { deathLabel(it) })
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -576,8 +584,9 @@ private fun PointFormPanel(form: PointForm, onCancel: () -> Unit, onDelete: () -
                     IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, stringResource(R.string.editor_delete)) }
                 }
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
-                TextButton(onClick = onConfirm, enabled = form.name.isNotBlank()) { Text(stringResource(android.R.string.ok)) }
+                // Narrow padding so both buttons and the delete icon fit the half-width column.
+                TextButton(onClick = onCancel, contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(android.R.string.cancel)) }
+                TextButton(onClick = onConfirm, enabled = form.name.isNotBlank(), contentPadding = PaddingValues(horizontal = 8.dp)) { Text(stringResource(android.R.string.ok)) }
             }
         }
     }
@@ -585,17 +594,21 @@ private fun PointFormPanel(form: PointForm, onCancel: () -> Unit, onDelete: () -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> Choice(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                icon = {},
-                // Narrow padding so four Greek labels fit without breaking words.
-                contentPadding = PaddingValues(horizontal = 2.dp),
-            ) { Text(label(option), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }
+private fun <T> Choice(options: List<T>, columns: Int, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
+    // A grid of [columns] per row, so the Greek labels fit the narrow form without breaking words.
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.chunked(columns).forEach { row ->
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                row.forEachIndexed { index, option ->
+                    SegmentedButton(
+                        selected = option == selected,
+                        onClick = { onSelect(option) },
+                        shape = SegmentedButtonDefaults.itemShape(index, row.size),
+                        icon = {},
+                        contentPadding = PaddingValues(horizontal = 2.dp),
+                    ) { Text(label(option), maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelSmall) }
+                }
+            }
         }
     }
 }

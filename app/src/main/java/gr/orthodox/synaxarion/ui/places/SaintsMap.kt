@@ -40,8 +40,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import gr.orthodox.synaxarion.R
 import gr.orthodox.synaxarion.data.places.SaintPlaces
 import gr.orthodox.synaxarion.data.places.SharedPlace
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.maplibre.android.style.layers.PropertyFactory.textAllowOverlap
 import org.maplibre.android.style.layers.PropertyFactory.textIgnorePlacement
 import org.maplibre.android.MapLibre
@@ -50,6 +48,9 @@ import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -152,8 +153,10 @@ fun SaintsMap(
     selectedId: String? = null,
     /** Each new non-null value fits every saint again, animated ("show all"). */
     fitAllKey: Any? = null,
-    /** Places shared by several saints, counted over all saints (decision 71). */
-    sharedPlaces: List<SharedPlace> = hiltViewModel<SharedPlacesViewModel>().shared.collectAsStateWithLifecycle().value,
+    /** Places shared by several saints, counted over all saints; only the full map passes them (decision 71). */
+    sharedPlaces: List<SharedPlace> = emptyList(),
+    /** A saint picked in a shared place's list, which may not be on this map (decision 75). */
+    onSharedSaintClick: ((SaintPlaces) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -182,13 +185,10 @@ fun SaintsMap(
     }
     val hubData = remember(hubs) { MapStyling.sharedGeoJson(hubs) }
     var openHub by remember { mutableStateOf<SharedPlace?>(null) }
-    var openSaint by remember { mutableStateOf<SaintPlaces?>(null) }
     // Several saints under one tap (decision 75).
     var tappedSaints by remember { mutableStateOf<List<SaintPlaces>>(emptyList()) }
     val currentHubs by rememberUpdatedState(hubs)
     val currentSaints by rememberUpdatedState(saints)
-    // Places picked in sheets this map opens itself (shared-place flow); flies like [focus].
-    var ownFocus by remember { mutableStateOf<MapFocus?>(null) }
     val currentSaintClick by rememberUpdatedState(onSaintClick)
     val currentLongClick by rememberUpdatedState(onLongClick)
     val currentPlaceClick by rememberUpdatedState(onPlaceClick)
@@ -203,6 +203,9 @@ fun SaintsMap(
             .attributionEnabled(false)).apply { onCreate(null) }
     }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
+    var mapSize by remember { mutableStateOf(IntSize.Zero) }
+    var flying by remember { mutableStateOf(false) }
+    val currentPending by rememberUpdatedState(pending)
     var style by remember { mutableStateOf<Style?>(null) }
     // Frames one saint's whole journey (decision 73).
     // The sheet covers a little over half the map, so the journey is fitted above it (decision 75).
@@ -307,16 +310,31 @@ fun SaintsMap(
     }
 
     // Flies to a picked place (decision 58); a new MapFocus instance flies again to the same spot.
-    LaunchedEffect(map, ownFocus) {
-        val loaded = map ?: return@LaunchedEffect
-        val target = ownFocus ?: return@LaunchedEffect
-        loaded.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target.lat, target.lon), FOCUS_ZOOM), FLY_MILLIS)
-    }
-
     LaunchedEffect(map, focus) {
         val loaded = map ?: return@LaunchedEffect
         val target = focus ?: return@LaunchedEffect
-        loaded.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(target.lat, target.lon), FOCUS_ZOOM), FLY_MILLIS)
+        flying = true
+        loaded.animateCamera(
+            CameraUpdateFactory.newLatLngZoom(LatLng(target.lat, target.lon), FOCUS_ZOOM),
+            FLY_MILLIS,
+            object : MapLibreMap.CancelableCallback {
+                override fun onFinish() { flying = false }
+                override fun onCancel() { flying = false }
+            },
+        )
+    }
+
+    // The editor narrows the map beside its point form (decision 58): keep the pending point in view.
+    LaunchedEffect(map, mapSize) {
+        val loaded = map ?: return@LaunchedEffect
+        val target = currentPending ?: return@LaunchedEffect
+        // The camera keeps its centre on a resize, so a fly to the point already ends in view.
+        if (flying) return@LaunchedEffect
+        // The map's visible region follows the new size on the next frame.
+        withFrameNanos { }
+        if (!loaded.projection.visibleRegion.latLngBounds.contains(target)) {
+            loaded.animateCamera(CameraUpdateFactory.newLatLng(target), FLY_MILLIS / 2)
+        }
     }
 
     // Fades with the legend it belongs to.
@@ -351,7 +369,7 @@ fun SaintsMap(
 
 
     Box(modifier) {
-        AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
+        AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize().onSizeChanged { mapSize = it })
         // OpenStreetMap (ODbL) and OpenFreeMap require a credit visible without interaction.
         Text(
             text = stringResource(R.string.map_attribution),
@@ -371,14 +389,7 @@ fun SaintsMap(
             onDismiss = { openHub = null },
             onSaintClick = { saint ->
                 openHub = null
-                // A saint shown on this map opens the screen's own sheet, which can open the reader.
-                val ownClick = currentSaintClick
-                if (ownClick != null && saints.any { it.id == saint.id }) {
-                    ownClick(saint.id)
-                } else {
-                    fitSaint(saint)
-                    openSaint = saint
-                }
+                onSharedSaintClick?.invoke(saint)
             },
         )
     }
@@ -390,17 +401,6 @@ fun SaintsMap(
             onSaintClick = { saint ->
                 tappedSaints = emptyList()
                 currentSaintClick?.invoke(saint.id)
-            },
-        )
-    }
-    openSaint?.let { saint ->
-        SaintPlacesSheet(
-            saint = saint,
-            onDismiss = { openSaint = null },
-            onOpen = null,
-            onPlaceClick = { point ->
-                openSaint = null
-                ownFocus = MapFocus(point.lat, point.lon)
             },
         )
     }

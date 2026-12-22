@@ -87,8 +87,10 @@ fun MapScreen(
     onOpenEntry: (String) -> Unit,
     viewModel: MapViewModel = hiltViewModel(),
     legend: MapLegendViewModel = hiltViewModel(),
+    sharedPlacesModel: SharedPlacesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sharedPlaces by sharedPlacesModel.shared.collectAsStateWithLifecycle()
     val legendVisible by legend.visible.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -101,6 +103,14 @@ fun MapScreen(
     var holdFocus by rememberSaveable { mutableStateOf(initialFocus != null) }
     var fitAllRequests by remember { mutableIntStateOf(0) }
     var showSaintList by rememberSaveable { mutableStateOf(false) }
+    // A saint picked in a shared place's list that the filter does not show: drawn while it stays picked (decision 75).
+    var extraId by rememberSaveable { mutableStateOf<String?>(null) }
+    val extraSaint = remember(extraId, sharedPlaces) {
+        extraId?.let { id -> sharedPlaces.firstNotNullOfOrNull { place -> place.saints.firstOrNull { it.id == id } } }
+    }
+    val shownSaints = remember(state.saints, extraSaint) {
+        if (extraSaint == null || state.saints.any { it.id == extraSaint.id }) state.saints else state.saints + extraSaint
+    }
     val selectSaint: (String) -> Unit = { id ->
         scope.launch {
             canOpenSelected = viewModel.existsLocally(id)
@@ -110,11 +120,16 @@ fun MapScreen(
     }
     // A new filter may drop the highlighted saint; nothing to highlight then.
     LaunchedEffect(state.saints) {
-        if (!state.loading && state.saints.none { it.id == highlightId }) highlightId = null
+        if (!state.loading && highlightId != extraId && state.saints.none { it.id == highlightId }) highlightId = null
+    }
+    // The added saint leaves the map with its pick: cleared, or another saint picked.
+    LaunchedEffect(highlightId) {
+        if (extraId != null && extraId != highlightId) extraId = null
     }
     // A new filter means a new set of saints: fit them, whatever place was flown to.
     fun refilter(apply: () -> Unit) {
         holdFocus = false
+        extraId = null
         apply()
     }
 
@@ -155,7 +170,7 @@ fun MapScreen(
             Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 SaintsMap(
-                    saints = state.saints,
+                    saints = shownSaints,
                     modifier = Modifier.fillMaxSize(),
                     showDates = legendVisible,
                     focus = mapFocus,
@@ -163,6 +178,11 @@ fun MapScreen(
                     fitAllKey = fitAllRequests.takeIf { it > 0 },
                     selectedId = highlightId,
                     onSaintClick = selectSaint,
+                    sharedPlaces = sharedPlaces,
+                    onSharedSaintClick = { saint ->
+                        if (state.saints.none { it.id == saint.id }) extraId = saint.id
+                        selectSaint(saint.id)
+                    },
                 )
                 if (state.saints.isNotEmpty()) {
                     Column(
@@ -180,7 +200,7 @@ fun MapScreen(
                         }
                     }
                 }
-                state.saints.firstOrNull { it.id == highlightId }?.let { saint ->
+                shownSaints.firstOrNull { it.id == highlightId }?.let { saint ->
                     HighlightChip(
                         title = saint.title,
                         onOpen = { selectSaint(saint.id) },
@@ -224,7 +244,7 @@ fun MapScreen(
     }
 
     selectedId?.let { id ->
-        state.saints.firstOrNull { it.id == id }?.let { saint ->
+        shownSaints.firstOrNull { it.id == id }?.let { saint ->
             SaintPlacesSheet(
                 saint = saint,
                 onDismiss = { selectedId = null },
