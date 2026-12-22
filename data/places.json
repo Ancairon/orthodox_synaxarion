@@ -9,6 +9,7 @@
 {"id":"saintgr-3223","title":"Αγία Βασίλα","month":12,"day":24,"points":[{"type":"end","name":"Ρώμη","lat":41.8933203,"lon":12.4829321,"death":"martyrdom"}]},
 {"id":"saintgr-3225","title":"Άγιοι Πρωτάς και Υάκινθος","month":12,"day":24,"points":[{"type":"end","name":"Ρώμη","lat":41.8933203,"lon":12.4829321,"death":"martyrdom"}]},
 {"id":"saintgr-3228","title":"Όσιος Αντίοχος","month":12,"day":24,"points":[{"type":"start","name":"Γαλατία","lat":39.9207759,"lon":32.8540497,"date":"7ος αιώνας"},{"type":"visited","name":"Λαύρα του Αγίου Σάββα","lat":31.70468441403976,"lon":35.331425070762634}]},
+{"id":"saintgr-3231","title":"Άγιοι Σόσσιος και Θεόκλειος","month":12,"day":24,"points":[{"type":"end","name":"Ανδριανούπολη Μακεδονίας","lat":41.6774896,"lon":26.5517116,"death":"martyrdom"}]},
 {"id":"saintgr-3237","title":"Αγία Θεοδότη και τα τρία παιδιά της","month":12,"day":22,"points":[{"type":"start","name":"Βιθυνία","lat":40.7721138,"lon":29.9505623},{"type":"end","name":"Νίκαια","lat":40.4303445,"lon":29.7223732,"death":"martyrdom"}]},
 {"id":"saintgr-3238","title":"Άγιος Χρυσογόνος","month":12,"day":22,"points":[{"type":"start","name":"Ρώμη","lat":41.8933203,"lon":12.4829321},{"type":"end","name":"Νίκαια","lat":40.4303445,"lon":29.7223732,"death":"martyrdom"}]},
 {"id":"saintgr-3239","title":"Αγία Αναστασία η Μεγαλομάρτυς η Φαρμακολύτρια","month":12,"day":22,"points":[{"type":"start","name":"Ρώμη","lat":41.8933203,"lon":12.4829321},{"type":"visited","name":"Νίκαια","lat":40.4303445,"lon":29.7223732,"date":"290"}]},
